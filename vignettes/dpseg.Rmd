@@ -18,7 +18,7 @@ vignette: >
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE, global.par=TRUE,
                       fig.path = ".", fig.pos = 'h',
-                      fig.height = 2.7, fig.width = 3.7, fig.align = "center")
+                      fig.height = 2.7, fig.width = 4, fig.align = "center")
 knitr::opts_knit$set(global.par = TRUE)
 
 veryfastpdf <- FALSE # no `generic` and no benchmarking
@@ -102,7 +102,7 @@ between adjacent segments.
 
 To achieve segmentation into linear segments `dpseg` uses the negative
 variance of the residuals between data and the linear regression line
-fitted through data points from position $i$ to $j$  (section \@ref(#appii)):
+fitted through data points from position $i$ to $j$  (section \@ref(appii)):
 
 $$
 \begin{equation}
@@ -113,7 +113,7 @@ $$
 
 Alternatively, the coefficient of determination $R^2$ (r-squared) or
 Pearson correlation $r$ can be used but these will ignore segments with
-slope 0  (section \@ref(#appii)).
+slope 0  (sections \@ref(generic) & \@ref(appii)).
 
 Custom scoring functions can be passed as an argument to `dpseg` (section
 \@ref(generic)).
@@ -156,8 +156,8 @@ rather meaningless for length $\ell=3$. Thus we can restrict score
 function maximization for only $i\le(j-\lmin+1)$.
 
 When handling data sets much larger then the expected segment length,
-one can also define a maximal segment length, and thereby **save memory
-and computation time** by only considering $i\ge(j-\lmax +1)$.
+one can also define a maximal segment length, and thereby save memory
+and computation time by only considering $i\ge(j-\lmax +1)$.
 
 Combining both restrictions, and with $\Ell_x=\ell_x+1$:
 
@@ -275,6 +275,10 @@ of the scoring function. For this function to work, the option
 knitr::include_graphics(c("figures/movie.gif"))
 ```
 
+```{r, include=FALSE}
+par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
+```
+
 
 ## Selection of the Penalty Parameter $P$ {#selectp}
 
@@ -307,7 +311,7 @@ $P$`=estimateP(x=x,y=y)/10` achieved a satisfying segmentation, but
 this will strongly depend on the type of data and noise around
 expected segments.
 
-**Alternative estimators can be easily defined**, eg. `estimateP`
+Alternative estimators can be easily defined, eg. `estimateP`
 simply calls `smooth.spline`:
 
 ```{r estimatesource}
@@ -326,6 +330,9 @@ number of segments with acceptable variance of residuals:
 sp <- scanP(x=x, y=y, Pmax=estimateP(x=x, y=y, plot=FALSE), plot=TRUE)
 ```
 
+```{r, include=FALSE}
+par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
+```
 
 ## Pre-Calculated Scoring Matrix
 
@@ -525,17 +532,16 @@ recursion <- function(x, y,  maxl, jumps=0, P=0, minl=3, S0=1) {
 
 ```
 
-and scoring the negative variance of residuals:
+with the negative variance of residuals as scoring function
+(eq. \@ref(eq:score)):
 
 ```{r, echo=TRUE}
 score <- function(x, y, k, l) -var(residuals(lm(y[k:l]~x[k:l])))
 ```
 
-The segment borders can then be retrieved by looking at the $i$ that
-delivered the best segment border at the last position, $j=n$, and
-walking back until the first segment is reached. Note, that if
-discontinuous jumps were allowed ($\jump = 1$), this must be accounted
-for in backtracing as well:
+and backtracing as outlined in section \@ref(theory), with correction
+of segment ends if discrete jumps between segments ($\jump=1) were
+allowed:
 
 ```{r, eval=TRUE}
 # backtracing
@@ -551,8 +557,8 @@ backtrace <- function(imax, jumps=0) {
 }
 ```
 
-
-Setting up an example, and running above functions:
+We construct a simple test case, with three linear segments without
+jumps, and added noise:
 
 ```{r, eval=TRUE, echo=TRUE}
 # simple test case 
@@ -569,6 +575,8 @@ y <- ym + rnorm(length(ym), 0, nsd) # add noise
 x <- 1:length(y)
 ```
 
+and above recursion and backtracing yields the correction segmentation
+(horizontal lines and slopes):
 
 ```{r generic, eval=TRUE}
 
@@ -686,7 +694,7 @@ Required Summation Rules:
 * $\sum_{i=1}^n (a_i+b_i) = \sum_{i=1}^n a_i + \sum_{i=1}^n b_i$,
 * $\sum_{i=1}^n(c a_i) = c \sum_{i=1}^n a_i$,
 * $\sum_{i=1}^n c = n c$,
-* also good to know, **no rule for** $\sum_{i=1}^n (a_i b_i)$.
+* also good to know, no rule for $\sum_{i=1}^n (a_i b_i)$.
 
 
 
@@ -772,7 +780,7 @@ Above symbols $s^2$ refer to the sum of squares or products and
 accordingly have squared or two different units. To directly compare
 the spread of the data with the data itself, eg. the mean of the data,
 we simple take the (positive) square root of the variances to obtain
-the well known "**standard deviation**":
+the well known **standard deviation**:
 
 $$
 s = \sqrt{s^2} \;.
@@ -787,7 +795,7 @@ If we are more interested in the "precision of the mean" value of our
 measurements, ie. if we are sure that the thing we measure does not
 vary, eg. the mass of an atom, and most variation of measurement
 values just comes from errors of our measurement device, we further
-normalize the standard deviation to obtain the "**standard error**":
+normalize the standard deviation to obtain the **standard error**:
 
 $$
 e = \frac{s}{\sqrt n}\;.
@@ -882,9 +890,8 @@ mean value $\bar y= b_0$. This can be seen, eg., in above example for
 generic implementations, where a short segment of the data is ignored
 when using $R^2$ in the scoring functions.
 
-The variance of the residuals is independent
-of the slope and is thus a better optimiziation criterium for
-piecewise linear segmentation:
+The variance of the residuals is independent of the slope and is thus
+a better optimiziation criterium for piecewise linear segmentation:
 
 $$
 s_r^2 = \frac{1}{n-1} \sum (r_i-\bar r)^2\;.
