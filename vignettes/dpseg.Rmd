@@ -1,0 +1,887 @@
+---
+title: "`dpseg`: piecewise linear segmentation by a simple dynamic programing algorithm"
+author: "Rainer Machne, Peter F. Stadler"
+date: "`r format(Sys.time(), '%d %m %Y')`"
+output:
+    bookdown::html_document2:
+        base_format: rmarkdown::html_vignette
+        toc: true
+        toc_depth: 2
+        fig_caption: true
+bibliography: dpseg.bib
+vignette: >
+  %\VignetteIndexEntry{`dpseg`: piecewise linear segmentation by dynamic programing}
+  %\VignetteEngine{knitr::rmarkdown}
+  \usepackage[utf8]{inputenc}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, global.par=TRUE,
+                      fig.path = ".", fig.pos = 'h',
+                      fig.height = 2.7, fig.width = 3.7, fig.align = "center")
+knitr::opts_knit$set(global.par = TRUE)
+
+veryfastpdf <- FALSE # no `generic` and no benchmarking
+fastpdf <- FALSE # few benchmarking repeats
+redolong <- FALSE
+times <- ifelse(fastpdf,3,100)
+```
+
+```{r, include=FALSE}
+par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
+```
+
+$$
+\newcommand{\Ell}{\mathcal{L}}
+\newcommand{\jump}{\mathcal{J}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\lmax}{\ell_\text{max}}
+\newcommand{\lmin}{\ell_\text{min}}
+$$
+
+# Introduction 
+
+This R package performs piecewise linear segmentation of ordered data by
+a dynamic programing algorithm, provided via the function `dpseg`. It
+was developed for time series data, eg. growth curves, and for
+genome-wide read-count data from next generation sequencing. 
+
+`plot`, `print` and `predict` methods allow quick evaluation of the
+results.  Parameter scanning routines (`estimateP`, `scanP`) help to
+evaluate the best choice of parameters for a given problem.
+
+The package and its documentation are also intended to serve as a
+tutorial on the concepts of linear regression, dynamic programing and
+the segmentation problem. A `movie` function visualizes the progress
+of the algorithm through the data.
+
+The package also features generic implementations of dynamic
+programing routines where new segmentation criteria ("scoring
+functions") can be tested in base R and efficient versions
+implemented (and added to the package) in `Rcpp`.
+
+# Usage
+
+## Basic
+
+The main function `dpseg` returns an object of class `dpseg`, a simple
+list (`S3` object) of the results, with the list item `segments` as
+the main result. This is a data frame that contains the start and end
+x-values of the segments, the start and end indices in the data vectors,
+and the linear regression coefficients for the segments (intercept,
+slope, r-squared, variance).
+
+```{r dpsegdemo}
+library(dpseg)
+
+jumps <- FALSE # allow discrete jumps between segments?
+P <- 1e-4      # break-point penalty, use higher P for longer segments
+
+# get example data `oddata` - bacterial growth measured as optical density OD
+x <- oddata$Time
+y <- log(oddata[,"A2"]) # note: exponential growth -> log(y) is linear
+
+# NOTE: the scoring function results are stored as a matrix for re-use below
+segs <- dpseg(x=x, y=y, jumps=jumps, P=P, store.matrix=TRUE)
+print(segs)
+plot(segs)
+lines(predict(segs),lty=2, lwd=3, col="yellow")
+```
+
+## Explorative & Educational Movies
+
+For both, educational purposes or detailed evaluation of novel scoring
+functions (see section "Generic Implementation") or parameters, the
+`movie` function allows to visualize the performance of the dynamic
+programing as it progresses through the data:
+
+```{r, eval=FALSE}
+# use options frames, and res to control file size
+movie(segs, format="gif", file.name="movie", path="pkg/vignettes/figures",
+      frames=seq(1,length(x),3), delay=.3,res=50)
+```
+
+This will plot each step of the algorithm and visualize the development
+of the scoring function. For this function to work, the option
+`store.matrix=TRUE` must be set in the call to `dpseg`.
+
+```{r movie, echo=FALSE}
+# NOTE: results pre-calculated with above command
+knitr::include_graphics(c("figures/movie.gif"))
+```
+
+
+## Selection of the Penalty Parameter $P$
+
+The minimal and maximal segment length parameters `minl` and `maxl`
+are the easiest way to restrict the algorithm (and memory usage) to
+certain segment lengths. However, this overrules potentially better
+segmentations with lower variance.
+
+A more meaningful way to restrict segment lengths for given data is to
+explicitly allow higher variance of segments.  This can be achieved
+with the break-point penalty parameter $P$. This parameter can be
+directly used to tune segmentation. It can be chosen in the order of
+magnitude of the tolerated variances. **A higher $P$ will** allow higher
+variance of the individual segments and **yield longer segments**.
+
+To choose an optimal $P$ for a given application, the package offers
+two functions: `estimateP` and `scanP`.  `estimateP` makes use of the
+excellent performance of base R's `smooth.spline` implementation and
+reports the variance of the residuals; option `plot=TRUE` allows to
+evaluate results:
+
+```{r}
+p <- estimateP(x=x, y=y, plot=TRUE)
+plot(dpseg(x=x, y=y, jumps=jumps, P=round(p,5)))
+```
+
+The reported value is a good starting point. For our example data,
+values an order of magnitude lower than this estimate,
+$P$`=estimateP(x=x,y=y)/10` achieved a satisfying segmentation, but
+this will strongly depend on the type of data and noise around
+expected segments.
+
+**Alternative estimators can be easily defined**, eg. `estimateP`
+simply calls `smooth.spline`:
+
+```{r estimatesource}
+simple_estimateP <- function (x, y, ...) {
+    var(smooth.spline(x, y, ...)$y - y)
+}
+```
+
+We can use the function `scanP` to calculate segmentations from 0 to a
+$P_\text{max}$ and inspect the resulting numbers of segments and the
+median of segment variances of residuals. Based on these values one
+can select a value of $P$ that splits the data into a reasonable
+number of segments with acceptable variance of residuals:
+
+```{r}
+sp <- scanP(x=x, y=y, Pmax=estimateP(x=x, y=y, plot=FALSE), plot=TRUE)
+```
+
+
+## Pre-Calculated Scoring Matrix
+
+When the scoring function can be pre-calculated, a simple look-up in
+the triangular matrix (banded by $\lmin$ and $\lmax$) suffices for the
+recursion.  This option is available in `dpseg` by passing a scoring
+matrix $\mathbf{S}_{ij}$ as argument `y` (instead of a numeric
+vector).
+
+For example, we can use the scoring matrix generated above (stored due
+to option `store.matrix=TRUE`) and test different parameters $P$, $\jump$,
+$\lmin$ and $\lmax$ (section Theory).
+
+```{r precalcmatrix}
+## use the scoring matrix from previous run for generic recursion,
+## with store.matrix=TRUE, and test different parameters.
+segm <- dpseg(y=segs$SCR, jumps=jumps, P=2*P, minl=5, maxl=50) 
+print(segm)
+```
+
+Note, that in this case the algorithm does not use or know of the
+original $x,y$ data and the result therefore contains only the segment
+breakpoint indices in the original data vectors. The `predict` and
+`plot` functions will not work. We can use the convenience function
+`addLm` to add the original $x,y$ data and linear regression
+coefficients (via `lm`) for the calculated segments:
+
+```{r addlm}
+## add lm-based regression coefficients
+segm <- addLm(segm, x=x, y=y)
+plot(segm)
+```
+
+Compared to the first run above the larger $\lmin=5$ and $P=0.0002$
+contributed both to get fewer segments, while the lower $\lmax=50$
+split the last segment in two.
+
+
+## Generic Implementations: Testing Custom Scoring Functions
+
+Alternative scoring functions can be tested easily by either providing
+a scoring matrix $\mathbf{S}_{ij}$ as described above, or by providing
+the `score(i,j)` function directly. The latter can be achieved by
+defining a score function with the signature as in the following
+example, testing to use the coefficient of determination $R^2$
+(r-squared) for segmentation:
+
+Since our scoring function doesn't provide linear regression
+parameters (`store.values=FALSE`), we can use the option `add.lm=TRUE`
+to add intercept and slope data via base R's `lm`, required for the
+`predict` and `plot` methods.
+
+```{r, eval=FALSE}
+score_rsq <- function(i, j, x, y,...) summary(lm(y[i:j]~x[i:j]))$r.squared
+segn <- dpseg(x=x, y=y, jumps=jumps, P=1, scoref=score_rsq, 
+              store.values=FALSE, store.matrix=TRUE, add.lm=TRUE)
+plot(segn) 
+```
+
+```{r customscoring, echo=FALSE}
+# NOTE: since running custom scoring functions takes long,
+# the results were pre-calculated for the vignette
+knitr::include_graphics(c("figures/customscoring-1.png"))
+```
+
+Note, that as above a meaningful penality term $P$ should be close to
+the optimal value of the scoring function, here $R^2=1$. 
+
+
+# Theory
+
+## Piecewise Linear Segmentation
+
+The problem is to find break-points in 2-dimensional data, eg. timeseries, that 
+split the data into linear segments. This can be formulated as an optimization 
+problem that can be solved by `dynamic programing`:
+
+$$
+\begin{equation}
+S_j = \max_{i\le j} ( S_{i-\jump} + \text{score}(i,j) - P)\;, (\#eq:recur)
+\end{equation}
+$$
+
+where the $\text{score}$ quantifies how well a segment between points
+$i$ and $j$ is defined, eg. a goodness-of-fit measure such as the
+negative variance of the residuals
+
+$$
+\begin{equation}
+\text{score}(i,j)= -s_r^2
+(\#eq:score)
+\end{equation}
+$$
+
+of a straight line fitted through data points from position $i$ to
+$j$. $P$ is a penalty term, and $P>0$ allows to fine-tune segment
+lengths. At constant scores it will accumulate in $S_j$ (subtracted
+for each $i$), forcing the algorithm to "wait" until a higher score is
+reached. Similarly, initialization of $S_0>0$ to a relatively large
+value avoids spurious segments of length 1 at $j=1$ by enforcing a
+break-point before $i=1$. $S_1$ has to be initialized to $S_1=-P$.
+
+Discontinuous jumps between adjacent segments can be allowed with
+$\jump =1$, while segment borders (break-points) are part of both left
+and right segments with $\jump =0$, (in which case $S_0$ has no
+effect).
+
+
+## Segment Length Restrictions
+
+Depending on the scoring function, short segments may not be
+meaningful, eg.  goodness-of-fit measures for linear regression such
+as the variance of residuals are 0 for segments of length $\ell=2$ and
+rather meaningless for length $\ell=3$. Thus we can restrict score
+function maximization for only $i\le(j-\lmin+1)$.
+
+When handling data sets much larger then the expected segment length,
+one can also define a maximal segment length, and thereby **save memory
+and computation time** by only considering $i\ge(j-\lmax +1)$.
+
+Combining both restrictions, and with $\Ell_x=\ell_x+1$:
+
+$$
+\begin{equation}
+S_j = \max_{\substack{i\le j-\Ell_{\min}\\i\ge j-\Ell_{\max}}} (S_{i-\jump} + \text{score}(i,j) - P)\;.
+(\#eq:recurl)
+\end{equation}
+$$
+
+## Incremental Linear Regression
+
+The least-squares method (linear regression) is based on minimization
+of the residuals, the distance between a linear model and the
+data. Equation \@ref(eq:recurl) can be used to naturally extend this approach to
+the segmentation problem by finding break-points that minimize the
+variance of residuals between adjacent segments.
+
+The parameters of the least-squares minimization can be derived from
+variances and covariance of the dependent and independent
+variables. The variance of the residuals is:
+
+$$
+\begin{equation}
+s_r^2 = \Var(y) - \frac{\Cov(x,y)^2}{\Var(x)} = \frac{1}{n-1}\left(S_{yy} - \frac{S_{xy}^2}{S_{xx}}\right)\,. (\#eq:var)
+\end{equation}
+$$
+
+where $n$ is the length of the segment, and the `sum of squares'
+$S_{xx}, S_{yy}, S_{xy}$, can be calculated incrementally from sums of
+the data, eg., $S_{xx} = \sum x_i^2 - \frac{1}{n} (\sum x_i)^2$ (see
+Apppendix), allowing for an efficient implementation of equation
+\@ref(eq:recurl).
+
+## Planned Extensions (TODOs)
+
+The following functionalities are not yet implemented. **Feel free
+to contact the authors if you want to contribute.**
+
+### Handling Special Segments
+
+
+Short constant segments with all residuals $r_i=0$ can arise eg. in
+next generation sequencing data for regions without any matching reads
+(ie. $y_i=0$). The penalty $P$ would still accumulate and cause
+undesired effects.  Such segments can be treated specially by a novel
+parameter $Z>0$, which allows for segments of 0 variance:
+
+\begin{equation}
+\text{score}(i,j)= 
+    \begin{cases}
+      - s_r^2, & \text{if } s_r^2>0\\
+       Z,      & \text{otherwise}
+    \end{cases}
+\end{equation}
+
+
+### Consensus Backtracing
+
+Generate different scoring matrices, eg. by the `segmenTier` package
+[@Machne2017], store $S_j$ and $i_\text{max}$, align scorings to a
+similar distribution $S_j'$ and use in `segmenTier`'s backtracing
+function.
+
+
+# Benchmarking
+
+The implementation of equation \@ref(eq:recurl) is straightforward,
+for example Appendix I shows a fully functional implementation in
+about 30 lines of code in R. However, this is highly inefficient. The
+theoretical complexity is quadratic, ie. $\mathcal{O}(n^2)$, and even
+with segment length restrictions a linear regression with base R's
+`lm` function is performed $(n-1)*(\lmax-\lmin+1)$ times.
+
+A more efficient implementation calculates the linear regression
+parameters incrementally (eq. \@ref(eq:var) and Appendix II) while
+looping through the data.  Benchmarking of different implementations,
+using a growth curve of a culture of *Escherichia coli* cells, showed
+that this incremental implementation was about 2 orders of magnitude
+faster then the generic implementation, and another 2 orders of
+magnitude faster when implemented in `C++` via the `Rcpp` package
+(Fig. \@ref(fig:benchmark)). The latter approach is thus the default
+recursion used in `dpseg`.
+
+Without incremental regression, using a pre-calculated scoring matrix
+as input to `dpseg`, the recursion was ca. 25% faster. This allows to
+scan over parameters $P$, $\jump$, $\lmin$ and $\lmax$ more
+efficiently.
+
+
+```{r benchmark, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="Benchmarking of R & Rcpp implementations\\label{fig:benchmark}"}
+if (!redolong) {
+    knitr::include_graphics("figures/benchmark-1_100.png")
+}else{
+    ## time recursion_generic, recursion_linreg and recursion_linreg_c
+    library(microbenchmark)
+    library(ggplot2)
+    check_results <- function(values) {
+        error <- FALSE
+        for ( i in 2:length(values) )
+            error <- error|any(values[[1]]!=values[[i]])
+        !error
+    }
+    
+    
+    ## for pre-calculated matrix
+    Sj<- dpseg(x=x, y=y,  jumps=jumps, P=P, store.matrix=TRUE, verb=0)
+    SCR <- Sj$SCR
+    
+    ## NOTE `times` defined in knitr pre-amble to speed up compilation
+      ## generic_r takes very long, only for final figure
+    mbm <- microbenchmark::microbenchmark(times=times,
+                          "generic_r" = {
+                              Sjg<- dpseg(x=x, y=y, jumps=jumps, P=P, verb=0, 
+                                          recursion=dpseg:::recursion_generic,
+                                          store.values=FALSE)
+                              Sjg$traceback},
+                          "incremental_r" = {
+                              Sji<- dpseg(x=x, y=y, jumps=jumps, P=P, verb=0,
+                                          recursion=dpseg:::recursion_linreg) 
+                              Sji$traceback},
+                          "precalculated_r" = {                          
+                              Sjp <- dpseg(y=SCR, jumps=jumps, P=P, verb=0,
+                                           recursion=dpseg:::recursion_generic)
+                              Sjp$traceback},
+                          "incremental_rcpp" = {
+                              Sjc<- dpseg(x=x, y=y, jumps=jumps, P=P, verb=0,
+                                          recursion=dpseg:::recursion_linreg_c) 
+                              Sjc$traceback},
+                          "precalculated_rcpp" = {                          
+                              Sjp <- dpseg(y=SCR, jumps=jumps, P=P, verb=0)
+                              Sjp$traceback},
+                          check = check_results)
+    
+    #mbm
+    ggplot2::autoplot(mbm)
+    ##boxplot(mbm$time ~ mbm$expr, horizontal=TRUE, axes=FALSE)
+    ##axis(2, las=2)
+}
+```
+
+# Similar Packages and Algorithms
+
+## Segmentation by dynamic programing
+
+* Segmentation by dynamic programing [@Lemire2007] and more detailed arXive
+  version in [@Lemire2006],
+* The `RcppDynProg` package follows a very similar approach as `dpseg`, with more
+sophisticated linear regression but wihtout incremental calculation,
+thus only applicable for short time series:
+http://www.win-vector.com/blog/2018/12/introducing-rcppdynprog/ ,
+* Similarity-based segmentation of multi-dimensional signal by dynamic
+programming [@Machne2017]
+
+## Piecewise linear segmentation by alternative approaches
+
+* Piecewise linear segmentation , where initial values for a fixed
+number of break points must be specified [@Muggeo2003]; implemented in
+R package `segmented` uses a Boolean restarting method [@Muggeo2008],
+* Bayesian piecewise growth mixture models with pre-defined number of
+segments in R package `BayesPGGM` [@Lock2018],
+
+
+
+# APPENDIX I: Dynamic Programing Implementation in base R
+
+The implementation of equation \@ref(eq:recurl) is straightforward:
+
+```{r, eval=TRUE, echo=TRUE}
+## RECURSION
+recursion <- function(x, y,  maxl, jumps=0, P=0, minl=3, S0=1) {
+  N = length(x)
+  S = numeric(N) # init to 0
+  imax = numeric(N)
+  S[1] = -P
+  for ( j in 2:N) {
+    si = rep(-Inf, maxl-minl+1)
+    irng = (j-maxl):(j-minl) +1
+    irng = irng[irng>0]
+    for ( i in irng ) { 
+      idx = i-(j-maxl) 
+      sij = ifelse(i==1&jumps==1, S0, S[i-jumps])
+      si[idx] = sij + score(x, y, i, j) - P
+    }
+    S[j] = max(si)
+    idx = which.max(si)
+    imax[j] = idx + (j-maxl)
+  }
+  imax
+}
+
+```
+
+and scoring the negative variance of residuals:
+
+```{r, echo=TRUE}
+score <- function(x, y, k, l) -var(residuals(lm(y[k:l]~x[k:l])))
+```
+
+The segment borders can then be retrieved by looking at the $i$ that
+delivered the best segment border at the last position, $j=n$, and
+walking back until the first segment is reached. Note, that if
+discontinuous jumps were allowed ($\jump = 1$), this must be accounted
+for in backtracing as well:
+
+```{r, eval=TRUE}
+# backtracing
+backtrace <- function(imax, jumps=0) {
+  end = length(imax) # end of last segment
+  ends = end
+  while( end>1 ) {
+    end = imax[end] - jumps
+    ends = c(end, ends) 
+  }
+  ends[1] <- ends[1] + jumps # note: start of first segment
+  ends
+}
+```
+
+
+Setting up an example, and running above functions:
+
+```{r, eval=TRUE, echo=TRUE}
+# simple test case 
+k1=1
+k2=.05
+k3=-.5
+y1 <- k1*1:5
+y2 <- k2*1:5 + k1*5
+y3 <- k3*1:5 + k2*5 + k1*5
+set.seed(1)
+ym <- c(y1, y2, y3)
+nsd <- .25 # noise, standard deviation
+y <- ym + rnorm(length(ym), 0, nsd) # add noise
+x <- 1:length(y)
+```
+
+
+```{r generic, eval=TRUE}
+
+## run recursion
+JUMPS = 0
+imax = recursion(x, y, maxl=length(x), jumps=JUMPS, P=0, minl=3, S0=1)
+
+## backtrace
+ends = backtrace(imax, jumps=JUMPS)
+print(ends)
+
+plot(x,y)
+lines(x,ym)
+legend("bottom", title="slopes:", legend=paste(k1,k2,k3,sep=", "), bty="n")
+abline(v=ends)
+```
+
+
+# APPENDIX II: Incremental Linear Regression
+
+Summarized values such as the `mean` can not be calculated
+incrementally.  We are looking for method to calculate linear
+regression parameters incrementally, i.e., while looping through the
+data, for use in a dynamic programing recursion.
+
+
+## Least-Squares Method
+
+Consider $n$ measured data pairs $\{(x_i,y_i, i=1,...,n\}$, with the
+dependent variable $y_i$ (eg. a measured value) and independent
+variable $x_i$ (eg. the time of measurement), for which we suspect a
+linear relation with intercept $\beta_0$ and slope $\beta_1$, and with
+added random measurement errors $r_i$, denoted the residuals:
+
+\begin{align}
+y_i &= \beta_0 + \beta_1 x_i + r_i
+\end{align}
+
+The goal is to find a straight line, denoted the regression line, that
+best describes this linear relation:
+
+\begin{align}
+\hat{y}_i &= b_0 + b_1  x_i\;.
+\end{align}
+
+The gold standard approach to find the regression line is to minimize
+the sum of squares of the residuals: $\min\limits_{\beta_0,\beta_1}
+\sum r_i^2$.  We treat the data as constants and look for parameters
+$b_0$ and $b_1$, estimators of the real parameters $\beta_0$ and
+$\beta_1$, that minimize the deviation of the data from this line.
+
+$$
+\begin{equation}
+f(\beta_0, \beta_1) \equiv \sum_{i=1}^n r_i^2 = \sum_{i=1}^n (y_i-\beta_0-\beta_1 x_i)^2 (\#eq:beta)
+\end{equation}
+$$
+
+Note that for clarity we shorten the sum symbol from now on as: $\sum
+= \sum_{i=1}^n$.  It is important not to mix such estimators with the
+real parameters, since we do not know how accurate our estimation will
+be. The real parameters $\beta_0$ and $\beta_1$ reflect the actual
+physical process that underlies the data we measured.
+
+To achieve the goal to minimize residuals, we get the partial
+derivatives and set them to 0.
+
+<!-- TODO: explain how b0 gets in there suddenly via minimum of deriv -->
+
+$$
+\begin{align}
+\frac{\partial f}{\partial \beta_0} \vert_{b_0} &= \sum 2\cdot (y_i-b_0-\beta_1 x_i)\cdot 1 &=0\\
+&= 2 \sum y_i - 2 n  b_0 - 2 \beta_1 \sum x_i &=0\\
+b_0 &= \frac{1}{n}\sum y_i - \beta_1 \frac{1}{n} \sum x_i\\\hline
+\frac{\partial f}{\partial \beta_1} \vert_{b_1} &= \sum 2\cdot (y_i-\beta_0-b_1 x_i)\cdot x_i &=0\\
+&= \sum x_i y_i - \beta_0 \sum x_i - b_1 \sum x_i^2 &=0
+\end{align}
+$$
+
+Combining both minimization criteria, with $b_0=\beta_0$ and $b_1=\beta_1$:
+
+$$
+\begin{align}
+\sum x_i y_i - \left(\frac{1}{n}\sum y_i - b_1 \frac{1}{n} \sum x_i\right) \sum x_i - b_1 \sum x_i^2 =0\\
+\sum x_i y_i - \frac{1}{n}\sum y_i \sum x_i + b_1 \frac{1}{n} \left(\sum x_i\right)^2 - b_1 \sum x_i^2 =0\\
+\sum x_i y_i - \frac{1}{n}\sum y_i \sum x_i =  b_1 \left(\sum x_i^2 - \frac{1}{n} \left(\sum x_i\right)^2\right)\\
+b_1 = \frac{\sum x_i y_i - \frac{1}{n}\sum y_i \sum x_i}{\sum x_i^2 - \frac{1}{n} \left(\sum x_i\right)^2}
+\end{align}
+$$
+
+Introducing the arithmetic mean, $\bar{x} = \frac{1}{n} \sum_{i=1}^n
+x_i$, and using the centered form of the variance, we obtain the well
+known equation for linear regression:
+
+$$
+\begin{align}
+b_0 &= \bar y - b_1 \bar x\\
+b_1 &= \frac{\sum(x_i-\bar x )(y_i-\bar y)}{\sum(x_i-\bar x)^2}\;. (\#eq:emin)
+\end{align}
+$$
+
+This can be understood intuitively, especially the centered form. It
+contains the sum of the squared differences of the $x_i$ data points
+from their arithmetic mean $\bar x$, as well as a similar expression
+with the products of $x$ and $y$ data. These "sums of squares
+(products)" ($SQ$) are a measure of the spread of the data around
+their mean, known as variance (covariance).
+
+Required Differentiation Rules:
+
+* $(f(x)+g(x))' = f'(x) + g'(x)$,
+* $(f(x)^2)' = 2 \cdot f(x) \cdot f'(x)$.
+
+Required Summation Rules:
+
+* $\sum_{i=1}^n (a_i+b_i) = \sum_{i=1}^n a_i + \sum_{i=1}^n b_i$,
+* $\sum_{i=1}^n(c a_i) = c \sum_{i=1}^n a_i$,
+* $\sum_{i=1}^n c = n c$,
+* also good to know, **no rule for** $\sum_{i=1}^n (a_i b_i)$.
+
+
+
+## Incremental Calculation
+
+The last step to obtain equation \@ref(eq:emin) is known in German as
+*Verschiebungssatz von Steiner* (Steiner translation theorem), in
+French as *théorème de König-Huygens*. In English this transformation
+has no special name and the two forms are just known as the centered
+(left) and expanded (right) forms of the variance:
+
+\begin{equation}
+  \sum(x_i-\bar x)^2= \sum x_i^2 - n \bar x^2 =
+  \sum x_i^2 - \frac{1}{n}(\sum x_i)^2\;.
+\end{equation}
+
+We can apply this to all sum of squares required to calculate various
+statistical measures of the data:
+
+$$
+\begin{align}
+S_{xx} \equiv& \sum(x_i - \bar x)^2 &=& \sum x_i^2 - \frac{1}{n} (\sum x_i)^2\\ 
+S_{yy} \equiv& \sum(y_i - \bar y)^2 &=& \sum y_i^2 - \frac{1}{n} (\sum y_i)^2\\ 
+S_{xy} \equiv& \sum(y_i - \bar y)(x_i - \bar x) &=& \sum y_i x_i - \frac{1}{n} \sum y_i\sum x_i
+(\#eq:sos)
+\end{align}
+$$
+
+Their expanded forms consist of simple additions of simple sums of the
+data, and will thus allow to calculate the "sum of squares"
+incrementally. An important caveat is that the expanded forms
+can become 0 for large $\bar x^2$, known "catastropic cancellation".
+
+
+## Useful Definitions
+
+For completeness and context, we provide some standard definitions
+in statistics literature.
+
+### Variance & Covariance 
+
+Normalizing the sum of squares by the number of data points provides 
+the **variance**, $\Var(x)$:
+
+$$
+\begin{align}
+\tilde s_x^2 =& \frac{1}{n} S_{xx}\\
+s_x^2 =& \frac{1}{n-1}S_{xx} &\equiv \Var(x)
+\end{align}
+$$
+
+The intuitive normalization by all data points $n$ is often denoted
+the "empirical variance", in German "mittleres
+Abweichungsquadrat". Statistics packages usually use the second
+version, normalized by $n-1$, the "degrees of freedom", and denoted
+the "theoretical variance" or "inductive variance", in German
+*Stichprobenvarianz*. This corrected version accounts for the fact
+that the deviation of the last value $x_n$ from the mean is already
+defined by the first 1 to $n-1$ values. It does not further contribute
+to the spread of the data. Correcting $\tilde s^2$ by multiplication
+with $\frac{n}{n-1}$ is in German textbooks sometimes called
+*Bessel-Korrektur*.
+
+Again a similar concept exists combining $x$ and $y$ data, and this is called 
+**co-variance**, $\Cov(x,y)$:
+
+$$
+\Cov(x,y) \equiv s_{xy}^2 = \frac{1}{n-1} S_{xy}\;.
+$$
+
+Going back to our residual error minimization in equation
+\@ref(eq:emin), we see that the slope of our regression line is given
+by the ratio of the data co-variance over the variance of the $x$
+data, where the normalization term is cancelled out:
+
+$$
+b_1= \frac{\Cov(x,y)}{\Var(x)}\;.
+$$
+
+### Standard Deviation & Standard Error
+
+Above symbols $s^2$ refer to the sum of squares or products and
+accordingly have squared or two different units. To directly compare
+the spread of the data with the data itself, eg. the mean of the data,
+we simple take the (positive) square root of the variances to obtain
+the well known "**standard deviation**":
+
+$$
+s = \sqrt{s^2} \;.
+$$
+
+The standard deviation is a very useful measure in conjuction with the
+mean, if we a are interested how wide the population data are spread
+around a mean, consider eg.  body height distributions. Ie. if the
+thing we measure actually varies.
+
+If we are more interested in the "precision of the mean" value of our
+measurements, ie. if we are sure that the thing we measure does not
+vary, eg. the mass of an atom, and most variation of measurement
+values just comes from errors of our measurement device, we further
+normalize the standard deviation to obtain the "**standard error**":
+
+$$
+e = \frac{s}{\sqrt n}\;.
+$$
+
+In short, if we expect actual variation of the measured phenomenon,
+the standard deviation is the measure of choice, while standard error
+is an estimate of the precision of a measurement device, eg. chemical
+or optical probes.
+
+## Scoring Functions
+
+Let's keep these definitions in mind but return to linear
+regression. The aim was to obtain expressions that we can calculate
+incrementally. We have found a regression line that minimizes the sum
+of squares of the residuals, the distance of actual measured values
+$y$ from the regression line $\hat y_i$.
+
+### Coefficient of Determination: $R^2$
+
+To judge how well the regression line describes our data we can define
+a new term that quantifies the fraction of the spread of the data that
+can be explained by the regression line. Again "sum of squares"
+measures are used. The "Sum of sQuares Explained" ($SQE$) describes
+the spread of our prognosed data $\hat y_i$ around the mean of the
+orignal data $\bar y$:
+
+
+\begin{equation}
+SQE \equiv \sum (\hat y_i - \bar y)^2\;,
+\end{equation}
+
+and the "Sum of sQuares Total" ($SQT$) describes
+the total spread of the data around its mean:
+
+\begin{equation}
+SQT \equiv \sum (y_i - \bar y)^2 = S_{yy}\;.
+\end{equation}
+
+
+Their ratio is the fraction of the total data spread that we can
+explain by our regression line, oftend denoted **r-squared**:
+
+$$
+R^2 \equiv \frac{SQE}{SQT}\;,
+$$
+
+which reaches $R^2\rightarrow 1$ for a perfect fit.
+
+Note, that we have already introduced $SQT$ as $S_{yy}$ in equation
+\@ref(eq:sos). To calculate $SQE$ we replace the defining terms by our
+regression results:
+
+$$
+\begin{align}
+SQE = \sum (\hat y_i - \bar y)^2 &= \sum(b_0 + b_1 x_i - (b_0 + b_1 \bar x))^2\\
+&= \sum(b_1(x_i - \bar x))^2\\
+&= b_1^2 \sum (x_i - \bar x)^2\\
+&= \left(\frac{S_{xy}}{S_{xx}}\right)^2S_{xx} = \frac{S_{xy}^2}{S_{xx}}
+\end{align}
+$$
+
+and get
+
+$$
+R^2 = \frac{SQE}{SQT} = \frac{S_{xy}^2}{S_{xx}S_{yy}} = b_1 \frac{S_{xy}}{S_{yy}} = \frac{\Cov(x,y)}{\Var(x)}\cdot\frac{\Cov(x,y)}{\Var(y)}\;.
+$$
+
+
+Notably, r-squared is also the squared version of the **Pearson
+correlation** $r$:
+
+$$
+r = \sqrt{R^2} = \frac{S_{xy}}{\sqrt{S_{xx}S_{yy}}}\;,
+$$
+
+and we can obtain all values incrementally by simply adding up the sum
+expressions $\sum x_i^2$, $\sum x_i$, $\sum y_i^2$, $\sum y_i$, and
+$\sum x_i y_i$, and using the expanded forms of the sum of squares in
+equation \@ref(eq:sos).
+
+Both, r-squared (`type="r2"`) and Pearson correlation (`type="r"`) can
+be used as optional scoring functions of `dpseg`.
+
+### Variance of Residuals: $s_r^2$
+
+The r-squared value reflects a direct linear dependance of $y$ on $x$
+values, and depends on the slope $b_1\ne0$. When segmenting a curve
+into linear parts, the $R^2$-based goodness-of-fit measure ignores
+regions without change in $y$ at $b_1=0$, where data spreads around a
+mean value $\bar y= b_0$. This can be seen, eg., in above example for
+generic implementations, where a short segment of the data is ignored
+when using $R^2$ in the scoring functions.
+
+The variance of the residuals is independent
+of the slope and is thus a better optimiziation criterium for
+piecewise linear segmentation:
+
+$$
+s_r^2 = \frac{1}{n-1} \sum (r_i-\bar r)^2\;.
+$$
+
+<!-- TODO: proof $\bar r=0$ -->
+
+Minimization of the "Sum of sQuares of the Residuals" ($SQR$) was our
+initial optimization criterium (eq. \@ref(eq:beta)):
+
+$$
+SQR \equiv \sum r_i^2 = \sum(y_i- \hat y_i).
+$$
+
+To obtain an expression for easy calculation we partition the residual sum of 
+squares (*Quadratsummenzerlegung*):
+
+$$
+\begin{align}
+\sum(y_i- \bar y_i) &= \sum(y_i- \bar y_i + \hat y_i - \hat y_i)^2\\
+&= \sum((\hat y_i -\bar y)+(y_i- \hat y_i))^2\\
+&= \sum((\hat y_i -\bar y)+ r_i)^2\\
+&= \sum((\hat y_i - \bar y)^2  + r_i^2 + 2 r_i \hat y_i - 2 r_i \bar y)\\
+&= \sum(\hat y_i - \bar y)^2  + \sum r_i^2 + 2 \sum r_i \hat y_i - 2 \bar y \sum r_i\\
+\sum(y_i- \bar y_i)  &= \sum(\hat y_i - \bar y)^2  + \sum r_i^2 \\
+SQT &= SQE + SQR
+\end{align}
+$$
+
+<!-- TODO: proof $\sum r_i \hat y_i = 0$ and $\bar y \sum r_i =0$.-->
+
+In other words the total spread of the data is the sum of the spread
+explained by our regression line $\hat y$ and the spread that remains
+in the un-explained residuals. We can obtain the latter as:
+
+$$
+\begin{align}
+\sum r_i^2 &= SQT - SQE = S_{yy} - \frac{S_{xy}^2}{S_{xx}}\;,
+\end{align}
+$$
+
+and incrementally calculate the variance of the residuals as:
+
+$$
+s_r^2 = \frac{1}{n-1}\left(S_{yy} - \frac{S_{xy}^2}{S_{xx}}\right)\,.
+$$
+
+And this is used as the default scoring function (`type="var"`,
+eq. \@ref(eq:score)) of `dpseg`.
+
+# References

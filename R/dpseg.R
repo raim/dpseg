@@ -1,0 +1,751 @@
+#' dpseg : linear segmentation by dynamic programming
+#' @docType package
+#' @name dpseg
+#' @author Rainer Machne \email{machne@hhu.de}, Peter F. Stadler \email{studla@bioinf.uni-leipzig.de}
+#' 
+#' @description Solves
+#' \code{S_j = max_{j-maxl < i <= j-minl} S_i + fitscore(i+1,j) - P}, with
+#' fitscore: -variance of residuals of a linear regression from i+1 to j, and
+#' P: a jump penality that implicitly regulates length.
+#' @section Dependencies: The package strictly depends only on \code{RcppEigen}.
+#' All other dependencies are usually present in a
+#' basic installation (\code{stats}, \code{graphics}, \code{grDevices}).
+## @importFrom RcppEigen fastLm
+#' @importFrom grDevices dev.off jpeg
+#' @importFrom graphics abline arrows axis lines mtext par plot points
+#' @importFrom stats lm coef var predict cor residuals smooth.spline median
+#' @importFrom Rcpp evalCpp 
+#'@useDynLib dpseg
+NULL # this just ends the global package documentation
+
+
+
+#' backtracing \code{dpseg} break-points
+#'
+#' Backtracing segment borders from a simple 1-D segmentation
+#' with a \code{dpseg} recursion. This is implemented more
+#' efficiently in Rcpp and kept for documentation.
+#' @param imax integer vector of segment borders as returned by
+#' \code{dpseg} recursion functions
+#' @param jumps allwo discontinuous jumps: move 1 index position back,
+#' only for \code{S[i-1] + score(i,j)} 
+#' @return an integer vector of segment ends
+#' @export
+backtrace_r <- function(imax, jumps=0) {
+    
+    end <-length(imax) # start at j==N
+    ends <- c(end) 
+    while( end>1 ) {
+        ## get i that was max S[i - jumps] score(,j)
+        end <- imax[end] - jumps
+        ends <- c(end, ends)
+    }
+    ends
+}
+
+#' construct segment table
+#'
+#' constructs a segment table from segment ends returned
+#' by \code{dpseg} backtracing functions \code{\link{backtrace_r}}
+#' and \code{backtrace_c}. Correct segment starts require
+#' to know whether segment recursion was run with the \code{jumps}
+#' option, ie. whether segments are joint (\code{jumps=FALSE} or not
+#' \code{jumps=TRUE}. In joint segments segment borders are part
+#' of both left and right segments.
+#' @param ends integer vector of segment ends
+#' @param starts integer vector of segment starts
+#' @param jumps same parameter as passed to recursion function, allowing
+#' for discontinous jumps (TRUE) or enforcing joint segments (FALSE)
+#' @return a table with segment \code{start} and \code{end} columns
+#' @export
+sgtable <- function(ends, starts, jumps=TRUE) {
+
+    ## ends/starts are the vectors returned by backtrace
+    ## note that this vector consists of imax breakpoints + first/last index
+    if ( missing(starts) ) {
+        if ( length(ends)==2 ) { # short segment
+            starts <- ends[1]
+            ends <- ends[2]
+        } else {
+            if ( jumps ) # S[i-1] score(i,j) or S[i] score(i+1,j)
+                starts <- c(ends[1], ends[3:length(ends)-1]+1)
+            else  # S[i] score(i,j)
+                starts <- c(ends[1], ends[3:length(ends)-1])
+            ends <- ends[2:length(ends)]
+        }
+    }
+    if ( missing(ends) ) {
+        if ( length(starts)==2 ) {
+            ends <- starts[2]
+            starts <- starts[1]
+         } else {
+            if ( jumps )
+                ends <- c(starts[3:length(starts)-1]-1,
+                          starts[length(starts)])
+            else
+                ends <-  c(starts[3:length(starts)-1],
+                           starts[length(starts)])
+            starts <- starts[2:length(starts)-1]
+        }
+    }
+    cbind(start=starts, end=ends)
+}
+
+
+#' dynamic-programming based linear segmentation
+#' 
+#' \code{dpseg} will split a curve into linear segments by
+#' a straight forward dynamic programming Ansatz.
+#' The recursion calculates
+#' \deqn{S_j = max (S_{i-jumps} + score(i,j) - P)}{S[j] = max(S[i-jumps] + score(i,j) -P)}.
+#' where the fitscore is, eg. a measure of the goodnes of the fit of a linear
+#' regression \code{y~x} from data points i to j (see Details),
+#' \code{P} is a jump penality that implicitly regulates the number of
+#' segments, and \code{jumps==1} allows for discontinuous jumps.
+#' Additionally \code{minl} and \code{maxl} specify minimal and maximal
+#' lengths of segments, where the latter allows to significantly decrease
+#' memory usage when the data is much longer then the expected segment length.
+#'
+#' Details: TODO, available recursions, types [var(res), vs. r2, vs. cor].
+#' choice of P, etc.
+#' @param x x-values
+#' @param y y-values or a pre-calculated scoring matrix
+#' @param maxl maximal segment length
+#' @param minl minimal segment length
+#' @param jumps allow for discontinous jumps (\code{TRUE, score(i+1,j)})
+#' or enforcing joint segments (\code{FALSE, score(i,j)})
+#' @param P jump penalty, increase to get longer segments with lower scores
+#' (eg. higher residual variance)
+#' @param S0 initialization of S[0], high to avoid length 1 cutoffs at start
+#' @param type type of scoring function: available are "var" for
+#' "variance of residuals", "cor" for Pearson correlation, or "r2" for
+#' r-squared; see `Details'.
+#' @param store.values store scoring values (linear regression results)
+#' @param store.matrix store the fitscore matrix
+#' @param verb print progress messages
+#' @param move logical indicating whether move is required in backtracing,
+#' obsolete: was different from \code{jumps} for \code{S[i]+score(i+1,j)}
+#' @param add.lm add a linear fit using R base \code{lm} for final segments;
+#' may save memory/speed if \code{store.values==FALSE}
+#' @param scoref alternative scoring function 
+#' @param recursion internal recursion function to be used for segmentation, 
+#' mostly for debugging and development , and may be required to test novel
+#' scoring functions \code{scoref} 
+#' @param backtrace internal function to be used for back-tracing, this is
+#' mostly for debugging and development, and may be required to test novel
+#' scoring functions \code{scoref} and/or \code{recursion}
+#' @param ... further arguments to \code{recursion}
+#' @examples
+#' 
+#' ## calculate linear segments in semi-log bacterial growth data
+#' ## NOTE: library loads bacterial growth curve data as data.frame oddata
+#' Sj <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, verb=1)
+#' 
+#' ## inspect resulting segments
+#' print(Sj)
+#' 
+#' ## plot results
+#' plot(Sj, delog=TRUE, log="y")
+#' 
+#' ## predict method
+#' plot(predict(Sj), type="l")
+#' 
+#' ## view the algorithm in action, use file.name to save as <file.name>.mpeg
+#' ## requires that dpseg had been run with store.matrix=TRUE
+#' Sj <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, store.matrix=TRUE)
+#' movie(Sj, delay=0)
+#'  
+#' @export
+dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
+                  type="var", verb=1, move, 
+                  store.values=TRUE, store.matrix=FALSE, add.lm=FALSE,
+                  recursion, backtrace, scoref, ...) {
+
+
+    ## SELECT RECURSION
+    
+    ## new scoring function: use generic recursion, which expects a function
+    ## of exactly type: scoref(x,y,i,j)
+    if ( !missing(scoref) ) {
+
+        fname <- as.character(substitute(scoref))
+        if ( verb>0 )
+            cat(paste0("using generic recursion with type \"",fname,"\"\n"))
+
+        if ( missing(recursion) )
+            recursion <- recursion_generic
+        ## type is only used for default recursions!
+        type <- fname
+    }
+
+    ## pre-calculated matrix for generic recursion
+    if ( class(y)=="matrix" ) { 
+        
+        if ( verb>0 )
+            cat(paste("setup use with pre-calculated scoring matrix\n"))
+
+        if ( missing(x) ) x <- seq_len(nrow(y))
+        x.orig <- y.orig <- x  # dummy x
+        rm <- rep(FALSE, length(x))
+
+        ## required functions and parameters
+        store.values <- store.matrix <- add.lm <- FALSE
+        if ( missing(recursion) )
+            recursion <- recursion_matrix # generic recursion function
+        type <- "matrix"
+    }
+
+    ## 1) INPUT DATA PRE-PROCESSING
+
+    ## x-y data
+    ## rm NA and infinite values (may appear due to frequent log(y) input
+    if ( class(y)!="matrix" ) {
+        if ( missing(x) ) x <- seq_along(y) # TODO: efficient equispaced algo
+        x.orig <- x
+        y.orig <- y
+        rm <- is.na(y)|is.infinite(y)
+        if ( sum(rm)>0 ) {
+            if (  verb>0 )
+                cat(paste("removing", sum(rm), " NA or infinite y value(s)\n"))
+            warning("removing ", sum(rm), " NA or infinite y value(s)")
+        }
+        x <- x[!rm]
+        y <- y[!rm]
+
+    }
+
+    ## default scoring and backtrace functions
+    if ( missing(backtrace) )
+        backtrace <- backtrace_c
+    if ( missing(recursion) )
+        recursion <- recursion_linreg_c
+
+
+    ## ALLOW DISCONTINUOUS JUMPS?
+    ## # only S[i] + score(i+1,j) requires jumps & !move
+    if ( missing(move) ) move <- jumps 
+    jumps <- as.numeric(jumps) # switch between (i,j) and (i+,j)
+    move <- as.numeric(move) # switch between S[i-1] and S[i]
+    
+    ## total length
+    N <- length(x)
+
+    ## start at x=0 to avoid big integer overflow
+    x1 <- x[1]
+    x <- x-x1
+    
+    ## correct maximal length?
+    if ( missing(maxl) ) maxl <- N - jumps + move
+    if ( maxl>(N-jumps+move) ) maxl <- N - jumps + move
+  
+    ## correct minimal length?
+    if ( minl<3 ) {
+        warning("minimal length ", minl, " too short, set to minl=3; N=",N)
+        minl <- 3
+    }
+    if ( minl>=maxl ) {
+        warning("minimal length ", minl, " too long, set to maxl-1; maxl=",maxl)
+        minl <- maxl - 1
+    }
+
+    if ( sum(!is.na(y)) <= minl ) {
+        warning("not enough data, returning NULL")
+        return(NULL)
+    }
+    
+    ## 2) DYNAMIC PROGRAMMING RECURSION
+    parms <- data.frame(type=type, minl=minl, maxl=maxl,
+                        P=P, jumps=jumps, stringsAsFactors=FALSE)
+    if ( verb>0 )
+        cat(paste("calculating recursion for", N, "datapoints\n"))
+    if ( verb>1 )
+        print(parms)
+
+    if ( !missing(scoref) )
+        Sj <- recursion(x=x, y=y,maxl=maxl, jumps=jumps, P=P, minl=minl, S0=S0,
+                        type=type, storem=store.matrix, storev=store.values,
+                        scoref=scoref, ...)
+    else 
+        Sj <- recursion(x=x, y=y,maxl=maxl, jumps=jumps, P=P, minl=minl, S0=S0,
+                        type=type,storem=store.matrix,storev=store.values, ...)
+        
+    
+    ## 2) BACKTRACING
+    if ( verb>1 )
+        cat(paste("done with recursion, back-tracing\n"))
+    ## move=1 reports previous ends from S[i-1] score(i,j)
+    ends <- backtrace(Sj$imax, jumps=move)
+
+    ## temporary!! cure upstream?
+    #ends[ends<1] <- 1
+    #if ( ends[1]<1 ) {
+    #    warning("fixing start<1:", ends[1])
+        #cat(paste("OK", ends[1], "\n"))
+        #ends[1] <- 1
+                                        #}
+    ## fix first segment in S[i-1] score(i,j)
+    if ( move ) ends[1] <- ends[1]+1
+    
+    ## 3) re-create original data (removed infinite/NA values
+
+    ## add back first x
+    x <- x+x1
+
+
+    ## add back NA/infinite values
+    ## NOTE: makes dpseg very slow for many NA/Inf in long series!!
+    ## TODO: find more efficient version or
+    ## move this to Rcpp or make more efficient
+    addValue <- function(x, r, val, add=0) {
+        if ( r>length(x) )
+            x <- c(x+add, val)
+        else {
+            x[seq(r,length(x))+1]  <- x[seq(r,length(x))] +add
+            x[r] <- val
+        }
+        x
+    }
+    if ( any(rm) ) {
+        if ( verb>0 ) cat(paste("adding back removed data points\n"))
+        ridx <- which(rm)
+        for ( i in seq_along(ridx) ) {
+            r <- ridx[i]
+
+            ## add to main recursion result
+            Sj$S <- addValue(Sj$S, r, -Inf, add=0)
+            Sj$imax <- addValue(Sj$imax, r, NA, add=1) # note: add 1
+            ## fix segment ends
+            ends[ends>=r] <- ends[ends>=r] +1
+
+            ## add to all values
+            if ( "values" %in% names(Sj) ) # new
+                for ( id in names(Sj$values) )
+                    Sj$values[[id]] <- addValue(Sj$values[[id]], r, NA, add=0)
+            ## add to scoring matrix
+            if ( store.matrix ) {
+                SCR <- matrix(NA, nrow=length(Sj$S), ncol=length(Sj$S))
+                SCR[-ridx,-ridx] <- Sj$SCR
+                Sj$SCR <- SCR
+            }
+        }
+        x <- x.orig
+        y <- y.orig
+    }
+
+    if ( verb>1 )
+        cat(paste("done with back-tracing, generating table\n"))
+
+    ## 4) SEGMENT TABLE
+    ## convert to start:end coordinates
+    ## imax[j] for max((j-maxl)<i<=(j-minl) Si + fitscore(i+1,j)
+    segs <- sgtable(ends, jumps=jumps)
+
+    ## TODO: change to S(j) = max S(i-1) + fitscore(i,j) to
+    ## to avoid the ugly separate calculation of 1-j segments
+    if ( store.values & "values"%in%names(Sj) ) {
+
+        val <- Sj$values
+        ## add parameters
+
+        ## TODO: get correct cooridantes for first/last segment
+        cor <- "end"
+        maxi <- segs[,cor] 
+        segs <- cbind(segs, intercept=val$icpt[maxi])
+        segs <- cbind(segs, slope=val$islp[maxi])
+        segs <- cbind(segs, r2=val$irsq[maxi])
+        segs <- cbind(segs, var=val$ivar[maxi])
+
+        ## for S[i] + score(i+1,j)
+        if ( "jvar"%in%names(val) ) {
+            ##stop("")
+            segs[1,"var"] <- val$jvar[segs[1,"end"]]
+            segs[1,"intercept"] <- val$jcpt[segs[1,"end"]]
+            segs[1,"slope"] <- val$jslp[segs[1,"end"]]
+            segs[1,"r2"] <- val$jrsq[segs[1,"end"]]
+        }
+        ## correct intercepts!
+        segs[,"intercept"] <- segs[,"intercept"] - segs[,"slope"]*x1
+    } else if ( store.values )
+        warning("recursion didn't return fit values: can't `store.values`")
+    
+    ## TODO: keep this to allow potential cross-check of internal
+    ## linear regression
+    
+    ## 5) optionally add R base lm fits
+    if ( add.lm ) {
+        if ( verb>1 )
+            cat(paste("done with tables, adding lm results\n"))
+
+        fits <- fitseg(x, y, segs)
+        ## add slopes - GROWTHRATES
+        segs <- slopes(x, y, segs, fits)
+
+        ## rm .lm tag if no values where added by recursion
+        #if ( !store.values ) colnames(segs) <- sub("\\.lm$","", colnames(segs))
+        
+        Sj[["fits"]] <- fits
+    }
+    
+    ## add x breakpoints!
+    segs <- cbind.data.frame(x1=x[segs[,"start"]],
+                             x2=x[segs[,"end"]],segs)
+
+    ## 6) COLLECT RESULTS
+
+    ## add matrix and segments to results
+    Sj[["traceback"]] <- ends
+    Sj[["segments"]] <- segs
+
+    ## add original data, parameters and segment fits
+    if ( class(y)=="matrix" ) Sj[["xy"]] <- list(x=x, y=y)
+    else  Sj[["xy"]] <- grDevices::xy.coords(x=x, y=y)
+    Sj[["removed"]] <- which(rm)
+    parms <- data.frame(type=type, minl=minl, maxl=maxl,
+                        P=P, jumps=jumps, stringsAsFactors=FALSE)
+    Sj[["parameters"]] <- parms
+    
+    
+    class(Sj) <- "dpseg"
+    Sj
+}
+
+#' add linear regression data to segmentation object
+#'
+#' add linear regression data to \code{dpseg}
+#' objects or segment table.
+#'
+#' Calls \code{\link{lm}} for each segment and adds slope, intercept, r2 and
+#' variance of residuals to the segment table. This is useful
+#' when \code{dpseg} was called with alternative scoring functions
+#' or a scoring matrix, or with \code{store.values=FALSE} and
+#' \code{add.lm=FALSE}.
+#' @param dpseg result object returned by function \code{\link{dpseg}} or simply a segment table with "start" and "end" indices
+#' @param x original x-data used
+#' @param y original y-data used
+#'@export
+addLm <- function(dpseg,x,y) {
+    
+    if ( class(dpseg)=="dpseg" )
+        segments <- dpseg$segments
+    else segments  <- dpseg
+
+    ## get or add xy!
+    if ( missing(x) ) dpseg$xy$x
+    if ( missing(y) ) dpseg$xy$y
+    else {
+        dpseg$xy <- grDevices::xy.coords(x=x, y=y)
+        segments$x1 <- x[segments$start]
+        segments$x2 <- x[segments$end]
+    }
+
+    ## add slopes/intercepts/etc.
+    fits <- fitseg(x,y,segments)
+    segments <- slopes(x,y,segments,fits)
+    if ( class(dpseg)=="dpseg" ) dpseg$segments <- segments
+    else dpseg <- segments
+    dpseg
+}
+
+## get lm fits for final segments
+## to be used also for generic predict
+fitseg <- function(x,y,segments) {
+
+    ## TODO: use try to catch and store official errors!
+    fits <- rep(list("fiterror"), nrow(segments))
+
+    for ( i in seq_len(nrow(segments)) ) {
+        rng <- segments[i,"start"]:segments[i,"end"]
+        yn <- y[rng]
+        xn <- x[rng]
+        ## remove NA or infinite data
+        xn <- xn[!is.na(yn)&is.finite(yn)]
+        yn <- yn[!is.na(yn)&is.finite(yn)]
+        if ( length(yn)>1 ) {
+            df <- data.frame(x=xn, y=yn)
+            fits[[i]] <- lm(y ~ x, data=df) # defined herein!
+        }
+    }
+    fits
+}
+
+## TODO: recognize and process fit types here!
+slopes <- function(x, y, segments, fits)  {
+    
+    ## TODO: make this cleaner and fail-safer, recognize type of fit,
+    ## and if known, get relevant parameters!
+    ## TODO: handle fit errors via try!?
+    error <- unlist(lapply(fits, function(x) x[[1]][1]=="fiterror"))
+
+    ## get all fit coefficients
+    res <- do.call(rbind,lapply(fits[!error], coef))
+    
+    ## recognize default linear fit?
+    if (  "(Intercept)"==colnames(res)[1] )
+        colnames(res) <- c("intercept.lm","slope.lm")
+    
+    resm <- matrix(NA, nrow=length(fits), ncol=ncol(res))
+    colnames(resm) <- colnames(res)
+    resm[!error,] <- res
+
+    ## TODO: catch "essentially perfect fit" warning 
+    
+    ## get r.squared if provided in fit summary, otherwise just NULL
+    if ( "r.squared" %in%  unlist(lapply(fits[!error], function(x)
+        names(summary(x)))) ) {
+        r2 <- matrix(NA, nrow=length(fits), ncol=1)
+        r2[!error,] <- do.call(rbind,lapply(fits[!error],
+                                            function(f) summary(f)$r.squared))
+        resm <- cbind.data.frame(resm, r2.lm=r2)
+    }
+
+    ## get variance of residuals, if present
+    var <- NULL
+    if ( "residuals" %in% do.call(rbind,lapply(fits[!error], names)) ) {
+        var <- matrix(NA, nrow=length(fits), ncol=1)
+        var[!error,] <- do.call(rbind,lapply(fits[!error],
+                                             function(f) var(f$residuals)))
+        resm <- cbind.data.frame(resm, var.lm=var)
+    }
+
+    ## add coefficients and result summaries to data
+    ## TODO: only cbind if present, fit-type specific
+    segments <- cbind.data.frame(segments, resm)
+    segments
+}
+
+
+
+#' Print method for linear segmentation result from \code{\link{dpseg}}.
+#' @param x result object returned by function \code{\link{dpseg}}
+#' @param ... further argument to \code{print.data.frame}
+#' @export
+print.dpseg <- function(x, ...) {
+    cat(paste("\ndynamic programming-based segmentation of",
+             length(x$xy$x),"xy data points:\n\n"))
+    print(x$segments, ...)
+    parms <- paste(paste(names(x$parameters),
+                         x$parameters,sep=": "),collapse="; ")
+    cat(paste("\nParameters:", parms, "\n"))
+}
+
+#' Prediction values for linear segmentation result from \code{\link{dpseg}}.
+#'
+#' Returns \code{xy.coords} for the piecewise linear segmentation
+#' of a curve by \code{\link{dpseg}}.
+#' @param object result object returned by function \code{\link{dpseg}}
+#' @param xout new x-values for which 
+#' @param ... passed on to the predict function for the fitted segments
+#' @export
+predict.dpseg <- function(object, xout, ...) {
+
+    if ( missing(xout) )
+        xout <- object$xy$x
+
+    xnew <- NULL
+    ynew <- NULL
+    idxs <- NULL
+
+     
+    segs <- object$segments
+    #fits <- object$fits
+
+    ## calculated values
+    slpcol <- "slope"
+    icpcol <- "intercept"
+    ## fall back on lm-derived?
+    if ( !slpcol%in%colnames(segs) ) {
+        idx <- grep("slope", colnames(segs))[1]
+        pfix <- sub("slope","", colnames(segs)[idx])
+        slpcol <- paste0("slope", pfix)
+        icpcol <- paste0("intercept", pfix)
+    }        
+    if ( !slpcol%in%colnames(segs) ) 
+        stop("No slope/intercept found: can't predict values for segments.",
+             " Use `addLm(dpseg, x=x, y=y)` to add the original",
+             " data and linear regression coefficients.")
+    
+    for ( i in seq_len(nrow(segs)) ) {
+        rng <- c(segs[i,"x1"], segs[i,"x2"])
+        ## TODO: account for jump?
+        idx <- which(xout>=rng[1] & xout<=rng[2])
+        xrng <- xout[idx]
+        ## TODO: rm lm fits and use internal
+        ## #
+        if ( length(xrng)>0 )
+            ##if ( use.fit )  ## keep this for now
+            ##    yrng <- predict(fits[[i]], newdata= data.frame(x=xrng), ...)
+            ##else
+            yrng <- segs[i,slpcol]*xrng + segs[i,icpcol] 
+        else 
+            yrng <- rep(NA, length(xrng))
+        idxs <- c(idxs,idx)                         
+        ynew <- c(ynew,yrng) 
+    }
+    ## generate results for all xout
+    yout <- rep(NA, length(xout))
+    yout[idxs] <- ynew
+
+    ## convert to xy plot coordinates
+    grDevices::xy.coords(x=xout,y=yout)
+}
+
+#' Plot function for linear segmentation result from \code{\link{dpseg}}.
+#'
+#' Returns \code{xy.coords} for the linear segmentation
+#' of a curve by \code{\link{dpseg}}.
+#' @param x result object returned by function \code{\link{dpseg}}
+#' @param delog plot exp(y)
+#' @param col optional color vector for segments
+#' @param main plot title, dpseg parameters will be plotted if missing
+#' @param ... arguments passed to default \code{\link{plot}} function
+#' @export 
+plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
+
+    segs <- x$segments
+    xy <- x$xy
+
+    if ( class(xy$y)!="numeric" ) {
+        stop("The results do not contain the original data and can not",
+             " be plotted. Use `addLm(dpseg, x=x, y=y)` to add the original",
+             " data and linear regression coefficients.")
+    }
+    
+    if ( delog ) xy$y <- exp(xy$y)
+
+    ## colors: generate if not present as argument or column
+    if ( missing(col) ) col <- seq_len(nrow(segs))
+    if ( !"col"%in%colnames(segs) )
+        segs <- cbind(segs,col=col)
+
+    cols <- rep(8, length(xy$x))
+    for ( i in seq_len(nrow(segs)) ) # note: start overwrites previous end
+        cols[segs[i,"start"]:segs[i,"end"]] <- segs[i,"col"]
+
+    ## main text: parameters
+    if ( missing(main) )
+        main <- paste(paste(names(x$parameters),
+                            x$parameters,sep=": "),collapse="; ")
+    plot(xy, col=cols, main=main, ...)
+    
+    ## print predict result as lines
+    test <- try(pr <- predict.dpseg(x), silent=TRUE)
+    if ( class(test)!="try-error" ) {
+        if ( delog ) pr$y <- exp(pr$y)
+        lines(pr)
+    } else warning(test[1])
+
+    abline(v=xy$x[segs[seq_len(nrow(segs)),"end"]])
+    abline(v=xy$x[segs[seq_len(nrow(segs)),"start"]],col=2,lty=2)
+    #segs[["colors"]] <- cols
+    invisible(segs)
+}
+
+#' Plots the segmentation by \code{\link{dpseg}} as a movie.
+#'
+#' Plots a movie of the calculation steps \code{j=1..N} of \code{S_j}
+#' and \code{i_max} to the active plot device or to a video file via a
+#' system call to Image Magick's \code{convert} (this likely only
+#' works on Linux systems, Image Magick must be installed). Use
+#' argument \code{file.name} to generate the mpeg file.
+#' @param dpseg result object of class \code{\link{dpseg}} returned by
+#'     function \code{\link{dpseg}}
+#' @param fix.ylim fix the y-axis of the \code{fitscore} function
+#' @param frames x range to show as movie frames
+#' @param delay delay between frames in seconds, between x11 plot
+#'     updates or as argument \code{-delay} to the system call to
+#'     Image Magick's \code{convert}
+#' @param repeat.last repeat list frame this many times
+#' @param file.name if passed, a video <file.name>.<format> will be
+#'     generated
+#' @param format format of the video, all outputs that image magick's
+#'     convert can generate, e.g. "mpg" or "gif"
+#' @param path path where temporary jpeg files and the movie will be
+#'     generated
+#' @param res resolution of the generated movie (pixels per inch)
+#' @param ylab left y-axis label, for the scoring funtion
+#' @param ylab2 right y-axis label, for the original data
+#' @param xlab x-axis label
+#' @param ... arguments passed to default \code{\link{plot}} function
+#' @export
+movie <- function(dpseg, fix.ylim=TRUE, frames, delay=0.1, repeat.last=5, 
+                  ylab="scoring function", ylab2="y", xlab="x",
+                  file.name, format="gif", path=".",res=200,...) {
+
+    x <- dpseg$xy$x
+    y <- dpseg$xy$y
+    minl <- dpseg$parameters$minl
+    maxl <- dpseg$parameters$maxl
+    imax <- dpseg$imax
+    imax[imax<1] <- 1 # TODO: fix upstream?
+    segs <- dpseg$segments
+
+    if ( missing(frames) )
+        frames <- seq_along(x)
+
+    have.matrix <- TRUE
+    if ( is.null(dpseg$SCR) ) have.matrix <- FALSE
+    else if (nrow(dpseg$SCR)==0 ) have.matrix <- FALSE
+    if ( !have.matrix ) {
+        warning("movie without scoring values; ",
+                "run dpseg with store.matrix=TRUE for nicer movies")
+        fix.ylim <- TRUE
+        ylim <- 0:1
+    } else {
+        SCR <- dpseg$SCR
+        SCR[is.infinite(SCR)] <- NA
+        ylim <- range(SCR,na.rm=TRUE)
+    }
+
+    if ( !missing(file.name) )
+        grDevices::jpeg(file.path(path,paste0(file.name,"_%04d.jpg")),
+                        units="in",height=4,width=5,res=res)
+    cat(paste("generating movie\n"))
+    for ( j in c((minl+1):length(x),rep(length(x),repeat.last)) ) {
+
+        if (!j%in%frames) next
+
+        if ( !fix.ylim ) ylim <- range(SCR[,j],na.rm=TRUE)
+        ## plot fitscore and segment borders
+        par(mai=c(.5,.5,.3,.5),mgp=c(1.3,.2,0),tcl=-.25)
+        plot(x,rep(0,length(x)), col=NA,
+             ylab=NA, xlab=xlab, axes=FALSE, ylim=ylim, ...)
+        axis(1)
+        par(new=TRUE)
+        if ( have.matrix ) {
+            plot(x,SCR[,j], ylim=ylim, ylab=ylab, xlab=NA, axes=FALSE)
+            axis(2)
+        } 
+        abline(v=x[j],lwd=3)
+        abline(v=x[j-minl],col=2)
+        abline(v=x[imax[j]],col=4,lwd=3)
+        arrows(x0=x[imax[j]], x1=x[j],
+               y0=ylim[1], lwd=2)
+        par(new=TRUE)
+        ## plot original data
+        plot(x,y,axes=FALSE,col="gray",ylab=NA,xlab=NA)
+        points(x[imax[j]:j], y[imax[j]:j],col=4)
+        ## color already done segments
+        sgs <- segs[segs[,"end"]<=imax[j],c("start","end"),drop=FALSE]
+        if ( nrow(sgs)>=1 )
+            for ( i in seq_len(nrow(sgs)) )
+                points(x[sgs[i,1]:sgs[i,2]],y[sgs[i,1]:sgs[i,2]],col=i)
+        axis(4,col="gray",col.axis="gray")
+        mtext(ylab2,4, par("mgp")[1], col="gray")
+        if ( j==length(x) ) ## final segment
+            points(x[segs[nrow(segs),1]:segs[nrow(segs),2]],
+                   y[segs[nrow(segs),1]:segs[nrow(segs),2]],col=nrow(segs))
+
+        if( missing(file.name) ) Sys.sleep(delay)
+    }
+
+    if ( !missing(file.name) ) {
+        dev.off()
+        cmd <- paste0("convert -delay ", delay, " ",
+                      file.path(path,paste0(file.name,"*.jpg")), " ",
+                      file.path(path,paste0(file.name,".", format)))
+        cat(paste("calling:\n", cmd, "\n"))
+        system(cmd)
+        unlink(file.path(path,paste0(file.name,"*.jpg")))
+    }
+}
+
