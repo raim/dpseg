@@ -61,6 +61,169 @@ programing routines where new segmentation criteria ("scoring
 functions") can be tested in base R and efficient versions
 implemented (and added to the package) in `Rcpp`.
 
+# Theory: Piecewise Linear Segmentation {#theory}
+
+## Recursion
+
+The problem is to find break-points in 2-dimensional data $\{(x_i,y_i),
+i=1,...,n\}$, with the dependent variable $y_i$ (eg. a measured value)
+and independent variable $x_i$ (eg. the time of measurement), that
+split the data into linear segments. This can be formulated as an
+optimization problem that can be solved by a dynamic programing recursion:
+
+$$
+\begin{equation}
+S_j = \max_{i\le j} (S_{i-\jump} + \text{score}(i,j)) - P\;, (\#eq:recur)
+\end{equation}
+$$
+
+where $\text{score}(i,j)$ quantifies how well a segment between points
+$i$ and $j$ is defined. $P\ge 0$ is a break-point penalty term that
+allows to set lower bounds on segment lengths.  If the scoring
+function would take values between 0 and 1, the jump penalty parameter
+$P$ would serve as a lower bound on the length of a segment, $(j-i)>P$.
+Simple data-specific approaches to select an optimal $P$ are provided
+in section \@ref(selectp).
+
+<!--It will accumulate in $S_j$, subtracted for each $k>i$, leading to a
+maximum further back at $i$.-->
+
+Initialization of $S_0$ to a relatively large value avoids
+spurious segments of length 1 at $j=1$ by enforcing a break-point
+before $i=1$. $S_1$ is initialized to $S_1=-P$.
+
+The jump parameter $\jump \in \{0,1\}$ determines whether the
+break-point $i$ is both the end of the previous and start of the
+current segment ($\jump=0$) or the previous segments ends at $i-1$
+($\jump=1$). The latter choice allows larger discontinuous jumps
+between adjacent segments.
+
+### Scoring Function
+
+To achieve segmentation into linear segments `dpseg` uses the negative
+variance of the residuals between data and the linear regression line
+fitted through data points from position $i$ to $j$  (section \@ref(#appii)):
+
+$$
+\begin{equation}
+\text{score}(i,j)= -s_r^2\;.
+(\#eq:score)
+\end{equation}
+$$
+
+Alternatively, the coefficient of determination $R^2$ (r-squared) or
+Pearson correlation $r$ can be used but these will ignore segments with
+slope 0  (section \@ref(#appii)).
+
+Custom scoring functions can be passed as an argument to `dpseg` (section
+\@ref(generic)).
+
+
+
+## Backtracing 
+
+During calculation of $S_j$ the position $i_\text{max}<j$ that yielded
+the maximal score is stored as a vector.  Then the segmentation can be
+easily retrieved by starting at the last position $j=n$, looking up,
+store and jump to its $i_\text{max}$.  These are the segment
+starts. If jumps were allowed ($\jump=1$), the previous segment ended
+one position ahead of the next segment, and this must be accounted for
+in back-tracing.
+
+This step is called backtracing and is implemented in both `R` and
+`Rcpp`. The following implementation reports all segment ends, as well
+as the start of the first segment:
+
+```{r, eval=FALSE}
+backtrace <- function (imax, jumps = 0) {
+    end <- length(imax) # end of the first segment = end of the data
+    ends <- c(end)      # initiate vector
+    while (end > 1) {
+        end <- imax[end] - jumps # end of previous segment
+        ends <- c(end, ends)     # note the order, new end is prepended
+    }
+    ends[1] <- ends[1] + jumps   # correct start of first segment
+    ends
+}
+```
+
+## Segment Length Restrictions
+
+Depending on the scoring function, short segments may not be
+meaningful, eg.  goodness-of-fit measures for linear regression such
+as the variance of residuals are 0 for segments of length $\ell=2$ and
+rather meaningless for length $\ell=3$. Thus we can restrict score
+function maximization for only $i\le(j-\lmin+1)$.
+
+When handling data sets much larger then the expected segment length,
+one can also define a maximal segment length, and thereby **save memory
+and computation time** by only considering $i\ge(j-\lmax +1)$.
+
+Combining both restrictions, and with $\Ell_x=\ell_x+1$:
+
+$$
+\begin{equation}
+S_j = \max_{\substack{i\le j-\Ell_{\min}\\i\ge j-\Ell_{\max}}} (S_{i-\jump} + \text{score}(i,j)) - P\;.
+(\#eq:recurl)
+\end{equation}
+$$
+
+## Incremental Linear Regression
+
+The least-squares method (linear regression) is based on minimization
+of the residuals, the distance between a linear model and the
+data. Equation \@ref(eq:recurl) can be used to naturally extend this approach to
+the segmentation problem by finding break-points that minimize the
+variance of residuals between adjacent segments.
+
+The parameters of the least-squares minimization can be derived from
+variances and covariance of the dependent and independent
+variables. The variance of the residuals is:
+
+$$
+\begin{equation}
+s_r^2 = \Var(y) - \frac{\Cov(x,y)^2}{\Var(x)} = \frac{1}{n-1}\left(S_{yy} - \frac{S_{xy}^2}{S_{xx}}\right)\,. (\#eq:var)
+\end{equation}
+$$
+
+where $n$ is the length of the segment, and the `sum of squares'
+$S_{xx}, S_{yy}, S_{xy}$, can be calculated incrementally from sums of
+the data, eg., $S_{xx} = \sum x_i^2 - \frac{1}{n} (\sum x_i)^2$ (see
+Apppendix), allowing for an efficient implementation of equation
+\@ref(eq:recurl).
+
+
+## Planned Extensions (TODOs)
+
+The following functionalities are not yet implemented. **Feel free
+to contact the authors if you want to contribute.**
+
+### Handling Special Segments
+
+
+Short constant segments with all residuals $r_i=0$ can arise eg. in
+next generation sequencing data for regions without any matching reads
+(ie. $y_i=0$). The penalty $P$ would still accumulate and cause
+undesired effects.  Such segments can be treated specially by a novel
+parameter $Z>0$, which allows for segments of 0 variance:
+
+\begin{equation}
+\text{score}(i,j)= 
+    \begin{cases}
+      - s_r^2, & \text{if } s_r^2>0\\
+       Z,      & \text{otherwise}
+    \end{cases}
+\end{equation}
+
+
+### Consensus Backtracing
+
+Generate different scoring matrices, eg. by the `segmenTier` package
+[@Machne2017], store $S_j$ and $i_\text{max}$, align scorings to a
+similar distribution $S_j'$ and use in `segmenTier`'s backtracing
+function.
+
+
 # Usage
 
 ## Basic
@@ -106,7 +269,7 @@ This will plot each step of the algorithm and visualize the development
 of the scoring function. For this function to work, the option
 `store.matrix=TRUE` must be set in the call to `dpseg`.
 
-```{r movie, echo=FALSE, fig.cap="Animation of the progress of the algorithm through the data (gray circles and right y-axis). The black vertical line is the current position $j$, and the black circles are the values of the optimization criterium $s_{j,i} = S_{i-\\jump} + \\text{score}(i,j) - P$, for all $i<j$. The blue line was the $i_\\text{max}$ where the maximal value of the recursion $S_j=s_{j,i_\\text{max}}$ was found. The thin red line indicates $j-\\lmin$. Colors indicate the final segmentation after backtracing. \\label{fig:movie}"}
+```{r movie, echo=FALSE, fig.cap="Animation of the progress of the algorithm through the data (gray circles and right y-axis). The black vertical line is the current position $j$, and the black circles are the values of the optimization criterium $s_{j,i} = S_{i-\\jump} + \\text{score}(i,j) - P$, for all $i<j$. The blue line was the $i_\\text{max}$ where the maximal value of the recursion $S_j=max s_{j,i}$ was found. The thin red line indicates $j-\\lmin$. Colors indicate the final segmentation after backtracing. \\label{fig:movie}"}
 
 # NOTE: results pre-calculated with above command
 knitr::include_graphics(c("figures/movie.gif"))
@@ -232,178 +395,25 @@ Note, that as above a meaningful penality term $P$ should be close to
 the optimal value of the scoring function, here $R^2=1$. 
 
 
-# Theory: Piecewise Linear Segmentation {#theory}
-
-## Recursion
-
-The problem is to find break-points in 2-dimensional data $\{(x_i,y_i),
-i=1,...,n\}$, with the dependent variable $y_i$ (eg. a measured value)
-and independent variable $x_i$ (eg. the time of measurement), that
-split the data into linear segments. This can be formulated as an
-optimization problem that can be solved by dynamic programing:
-
-$$
-\begin{equation}
-S_j = \max_{i\le j} (S_{i-\jump} + \text{score}(i,j)) - P\;, (\#eq:recur)
-\end{equation}
-$$
-
-where the $\text{score}$ quantifies how well a segment between points
-$i$ and $j$ is defined. $P\ge 0$ is a break-point penalty term that
-allows to set lower bounds on segment lengths.  If the scoring
-function would take values between 0 and 1, the jump penalty parameter
-$P$ would serve as a lower bound on the length of a segment.
-Simple data-specific approaches to select an optimal $P$ are
-provided in section \@ref(selectp).
-
-<!--It will accumulate in $S_j$, subtracted for each $k>i$, leading to a
-maximum further back at $i$.-->
-
-To achieve segmentation into linear segments, `dpseg` uses a negative
-variance of the residuals between data and the linear regression line
-fitted through data points from position $i$ to $j$:
-
-$$
-\begin{equation}
-\text{score}(i,j)= -s_r^2
-(\#eq:score)
-\end{equation}
-$$
-
-
-
-Initialization of $S_0$ to a relatively large value avoids
-spurious segments of length 1 at $j=1$ by enforcing a break-point
-before $i=1$. $S_1$ has to be initialized to $S_1=-P$.
-
-The jump parameter $\jump \in {0,1}$ determines whether the
-break-point $i$ is both the end of the previous and start of the
-current segment ($\jump=0$) or the previous segments ends at $i-1$
-($\jump=1$). The latter choice allows larger discontinuous jumps
-between adjacent segments.
-
-## Backtracing 
-
-During calculation of $S_j$ with equation \@ref(eq:recur) the position
-$i_\text{max}<j$ that yielded the maximal score is stored as a
-vector.  Then the segmentation can be easily retrieved by starting at
-the last position $j=n$, looking up, store and jump to its
-$i_\text{max}$.  These are the segment starts. If jumps were allowed
-($\jump=1$), the previous segment ended one position ahead of the next
-segment, and this must be accounted for in back-tracing.
-
-This step is called backtracing and is implemented in both `R` and
-`Rcpp`. The following implementation reports all segment ends, as well
-as the start of the first segment:
-
-```{r, eval=FALSE}
-backtrace <- function (imax, jumps = 0) {
-    end <- length(imax) # end of the first segment = end of the data
-    ends <- c(end)      # initiate vector
-    while (end > 1) {
-        end <- imax[end] - jumps # end of previous segment
-        ends <- c(end, ends)     # note the order, new end is prepended
-    }
-    ends[1] <- ends[1] + jumps   # correct start of first segment
-    ends
-}
-```
-
-## Segment Length Restrictions
-
-Depending on the scoring function, short segments may not be
-meaningful, eg.  goodness-of-fit measures for linear regression such
-as the variance of residuals are 0 for segments of length $\ell=2$ and
-rather meaningless for length $\ell=3$. Thus we can restrict score
-function maximization for only $i\le(j-\lmin+1)$.
-
-When handling data sets much larger then the expected segment length,
-one can also define a maximal segment length, and thereby **save memory
-and computation time** by only considering $i\ge(j-\lmax +1)$.
-
-Combining both restrictions, and with $\Ell_x=\ell_x+1$:
-
-$$
-\begin{equation}
-S_j = \max_{\substack{i\le j-\Ell_{\min}\\i\ge j-\Ell_{\max}}} (S_{i-\jump} + \text{score}(i,j)) - P\;.
-(\#eq:recurl)
-\end{equation}
-$$
-
-## Incremental Linear Regression
-
-The least-squares method (linear regression) is based on minimization
-of the residuals, the distance between a linear model and the
-data. Equation \@ref(eq:recurl) can be used to naturally extend this approach to
-the segmentation problem by finding break-points that minimize the
-variance of residuals between adjacent segments.
-
-The parameters of the least-squares minimization can be derived from
-variances and covariance of the dependent and independent
-variables. The variance of the residuals is:
-
-$$
-\begin{equation}
-s_r^2 = \Var(y) - \frac{\Cov(x,y)^2}{\Var(x)} = \frac{1}{n-1}\left(S_{yy} - \frac{S_{xy}^2}{S_{xx}}\right)\,. (\#eq:var)
-\end{equation}
-$$
-
-where $n$ is the length of the segment, and the `sum of squares'
-$S_{xx}, S_{yy}, S_{xy}$, can be calculated incrementally from sums of
-the data, eg., $S_{xx} = \sum x_i^2 - \frac{1}{n} (\sum x_i)^2$ (see
-Apppendix), allowing for an efficient implementation of equation
-\@ref(eq:recurl).
-
-
-## Planned Extensions (TODOs)
-
-The following functionalities are not yet implemented. **Feel free
-to contact the authors if you want to contribute.**
-
-### Handling Special Segments
-
-
-Short constant segments with all residuals $r_i=0$ can arise eg. in
-next generation sequencing data for regions without any matching reads
-(ie. $y_i=0$). The penalty $P$ would still accumulate and cause
-undesired effects.  Such segments can be treated specially by a novel
-parameter $Z>0$, which allows for segments of 0 variance:
-
-\begin{equation}
-\text{score}(i,j)= 
-    \begin{cases}
-      - s_r^2, & \text{if } s_r^2>0\\
-       Z,      & \text{otherwise}
-    \end{cases}
-\end{equation}
-
-
-### Consensus Backtracing
-
-Generate different scoring matrices, eg. by the `segmenTier` package
-[@Machne2017], store $S_j$ and $i_\text{max}$, align scorings to a
-similar distribution $S_j'$ and use in `segmenTier`'s backtracing
-function.
-
 
 # Benchmarking
 
-The implementation of equation \@ref(eq:recurl) is straightforward,
-for example Appendix I shows a fully functional implementation in
+The implementation of equation \@ref(eq:recurl) is straightforward.
+Section \@ref(appi) shows a fully functional implementation in
 about 30 lines of code in R. However, this is highly inefficient. The
 theoretical complexity is quadratic, ie. $\mathcal{O}(n^2)$, and even
 with segment length restrictions a linear regression with base R's
 `lm` function is performed $(n-1)*(\lmax-\lmin+1)$ times.
 
 A more efficient implementation calculates the linear regression
-parameters incrementally (eq. \@ref(eq:var) and Appendix II) while
-looping through the data.  Benchmarking of different implementations,
-using a growth curve of a culture of *Escherichia coli* cells, showed
-that this incremental implementation was about 2 orders of magnitude
-faster then the generic implementation, and another 2 orders of
-magnitude faster when implemented in `C++` via the `Rcpp` package
-(Fig. \@ref(fig:benchmark)). The latter approach is thus the default
-recursion used in `dpseg`.
+parameters incrementally (eq. \@ref(eq:var) and section \@ref(appii))
+while looping through the data.  Benchmarking of different
+implementations, using a growth curve of a culture of *Escherichia
+coli* cells, showed that this incremental implementation was about 2
+orders of magnitude faster then the generic implementation, and
+another 2 orders of magnitude faster when implemented in `C++` via the
+`Rcpp` package (Fig. \@ref(fig:benchmark)). The latter approach is
+thus the default recursion used in `dpseg`.
 
 Without incremental regression, using a pre-calculated scoring matrix
 as input to `dpseg`, the recursion was ca. 25% faster. This allows to
@@ -486,7 +496,7 @@ segments in R package `BayesPGGM` [@Lock2018],
 
 
 
-# APPENDIX I: Dynamic Programing Implementation in base R
+# APPENDIX I: Dynamic Programing Implementation in base R {#appi}
 
 The implementation of equation \@ref(eq:recurl) is straightforward:
 
@@ -577,7 +587,7 @@ abline(v=ends)
 ```
 
 
-# APPENDIX II: Incremental Linear Regression
+# APPENDIX II: Incremental Linear Regression  {#appii}
 
 Summarized values such as the `mean` can not be calculated
 incrementally.  We are looking for method to calculate linear
