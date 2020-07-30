@@ -92,9 +92,9 @@ lines(predict(segs),lty=2, lwd=3, col="yellow")
 ## Explorative & Educational Movies
 
 For both, educational purposes or detailed evaluation of novel scoring
-functions (see section "Generic Implementation") or parameters, the
-`movie` function allows to visualize the performance of the dynamic
-programing as it progresses through the data:
+functions (section \@ref(generic)) or parameters,
+the `movie` function allows to visualize the performance of the
+dynamic programing as it progresses through the data:
 
 ```{r, eval=FALSE}
 # use options frames, and res to control file size
@@ -106,13 +106,14 @@ This will plot each step of the algorithm and visualize the development
 of the scoring function. For this function to work, the option
 `store.matrix=TRUE` must be set in the call to `dpseg`.
 
-```{r movie, echo=FALSE}
+```{r movie, echo=FALSE, fig.cap="Animation of the progress of the algorithm through the data (gray circles and right y-axis). The black vertical line is the current position $j$, and the black circles are the values of the optimization criterium $s_{j,i} = S_{i-\\jump} + \\text{score}(i,j) - P$, for all $i<j$. The blue line was the $i_\\text{max}$ where the maximal value of the recursion $S_j=s_{j,i_\\text{max}}$ was found. The thin red line indicates $j-\\lmin$. Colors indicate the final segmentation after backtracing. \\label{fig:movie}"}
+
 # NOTE: results pre-calculated with above command
 knitr::include_graphics(c("figures/movie.gif"))
 ```
 
 
-## Selection of the Penalty Parameter $P$
+## Selection of the Penalty Parameter $P$ {#selectp}
 
 The minimal and maximal segment length parameters `minl` and `maxl`
 are the easiest way to restrict the algorithm (and memory usage) to
@@ -173,7 +174,7 @@ vector).
 
 For example, we can use the scoring matrix generated above (stored due
 to option `store.matrix=TRUE`) and test different parameters $P$, $\jump$,
-$\lmin$ and $\lmax$ (section Theory).
+$\lmin$ and $\lmax$ (section \@ref(theory)).
 
 ```{r precalcmatrix}
 ## use the scoring matrix from previous run for generic recursion,
@@ -184,7 +185,7 @@ print(segm)
 
 Note, that in this case the algorithm does not use or know of the
 original $x,y$ data and the result therefore contains only the segment
-breakpoint indices in the original data vectors. The `predict` and
+break-point indices in the original data vectors. The `predict` and
 `plot` functions will not work. We can use the convenience function
 `addLm` to add the original $x,y$ data and linear regression
 coefficients (via `lm`) for the calculated segments:
@@ -200,7 +201,7 @@ contributed both to get fewer segments, while the lower $\lmax=50$
 split the last segment in two.
 
 
-## Generic Implementations: Testing Custom Scoring Functions
+## Custom Scoring Functions {#generic}
 
 Alternative scoring functions can be tested easily by either providing
 a scoring matrix $\mathbf{S}_{ij}$ as described above, or by providing
@@ -231,23 +232,36 @@ Note, that as above a meaningful penality term $P$ should be close to
 the optimal value of the scoring function, here $R^2=1$. 
 
 
-# Theory
+# Theory: Piecewise Linear Segmentation {#theory}
 
-## Piecewise Linear Segmentation
+## Recursion
 
-The problem is to find break-points in 2-dimensional data, eg. timeseries, that 
-split the data into linear segments. This can be formulated as an optimization 
-problem that can be solved by `dynamic programing`:
+The problem is to find break-points in 2-dimensional data $\{(x_i,y_i),
+i=1,...,n\}$, with the dependent variable $y_i$ (eg. a measured value)
+and independent variable $x_i$ (eg. the time of measurement), that
+split the data into linear segments. This can be formulated as an
+optimization problem that can be solved by dynamic programing:
 
 $$
 \begin{equation}
-S_j = \max_{i\le j} ( S_{i-\jump} + \text{score}(i,j) - P)\;, (\#eq:recur)
+S_j = \max_{i\le j} (S_{i-\jump} + \text{score}(i,j)) - P\;, (\#eq:recur)
 \end{equation}
 $$
 
 where the $\text{score}$ quantifies how well a segment between points
-$i$ and $j$ is defined, eg. a goodness-of-fit measure such as the
-negative variance of the residuals
+$i$ and $j$ is defined. $P\ge 0$ is a break-point penalty term that
+allows to set lower bounds on segment lengths.  If the scoring
+function would take values between 0 and 1, the jump penalty parameter
+$P$ would serve as a lower bound on the length of a segment.
+Simple data-specific approaches to select an optimal $P$ are
+provided in section \@ref(selectp).
+
+<!--It will accumulate in $S_j$, subtracted for each $k>i$, leading to a
+maximum further back at $i$.-->
+
+To achieve segmentation into linear segments, `dpseg` uses a negative
+variance of the residuals between data and the linear regression line
+fitted through data points from position $i$ to $j$:
 
 $$
 \begin{equation}
@@ -256,19 +270,44 @@ $$
 \end{equation}
 $$
 
-of a straight line fitted through data points from position $i$ to
-$j$. $P$ is a penalty term, and $P>0$ allows to fine-tune segment
-lengths. At constant scores it will accumulate in $S_j$ (subtracted
-for each $i$), forcing the algorithm to "wait" until a higher score is
-reached. Similarly, initialization of $S_0>0$ to a relatively large
-value avoids spurious segments of length 1 at $j=1$ by enforcing a
-break-point before $i=1$. $S_1$ has to be initialized to $S_1=-P$.
 
-Discontinuous jumps between adjacent segments can be allowed with
-$\jump =1$, while segment borders (break-points) are part of both left
-and right segments with $\jump =0$, (in which case $S_0$ has no
-effect).
 
+Initialization of $S_0$ to a relatively large value avoids
+spurious segments of length 1 at $j=1$ by enforcing a break-point
+before $i=1$. $S_1$ has to be initialized to $S_1=-P$.
+
+The jump parameter $\jump \in {0,1}$ determines whether the
+break-point $i$ is both the end of the previous and start of the
+current segment ($\jump=0$) or the previous segments ends at $i-1$
+($\jump=1$). The latter choice allows larger discontinuous jumps
+between adjacent segments.
+
+## Backtracing 
+
+During calculation of $S_j$ with equation \@ref(eq:recur) the position
+$i_\text{max}<j$ that yielded the maximal score is stored as a
+vector.  Then the segmentation can be easily retrieved by starting at
+the last position $j=n$, looking up, store and jump to its
+$i_\text{max}$.  These are the segment starts. If jumps were allowed
+($\jump=1$), the previous segment ended one position ahead of the next
+segment, and this must be accounted for in back-tracing.
+
+This step is called backtracing and is implemented in both `R` and
+`Rcpp`. The following implementation reports all segment ends, as well
+as the start of the first segment:
+
+```{r, eval=FALSE}
+backtrace <- function (imax, jumps = 0) {
+    end <- length(imax) # end of the first segment = end of the data
+    ends <- c(end)      # initiate vector
+    while (end > 1) {
+        end <- imax[end] - jumps # end of previous segment
+        ends <- c(end, ends)     # note the order, new end is prepended
+    }
+    ends[1] <- ends[1] + jumps   # correct start of first segment
+    ends
+}
+```
 
 ## Segment Length Restrictions
 
@@ -286,7 +325,7 @@ Combining both restrictions, and with $\Ell_x=\ell_x+1$:
 
 $$
 \begin{equation}
-S_j = \max_{\substack{i\le j-\Ell_{\min}\\i\ge j-\Ell_{\max}}} (S_{i-\jump} + \text{score}(i,j) - P)\;.
+S_j = \max_{\substack{i\le j-\Ell_{\min}\\i\ge j-\Ell_{\max}}} (S_{i-\jump} + \text{score}(i,j)) - P\;.
 (\#eq:recurl)
 \end{equation}
 $$
@@ -314,6 +353,7 @@ $S_{xx}, S_{yy}, S_{xy}$, can be calculated incrementally from sums of
 the data, eg., $S_{xx} = \sum x_i^2 - \frac{1}{n} (\sum x_i)^2$ (see
 Apppendix), allowing for an efficient implementation of equation
 \@ref(eq:recurl).
+
 
 ## Planned Extensions (TODOs)
 
@@ -372,6 +412,7 @@ efficiently.
 
 
 ```{r benchmark, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="Benchmarking of R & Rcpp implementations\\label{fig:benchmark}"}
+
 if (!redolong) {
     knitr::include_graphics("figures/benchmark-1_100.png")
 }else{
@@ -438,7 +479,7 @@ programming [@Machne2017]
 ## Piecewise linear segmentation by alternative approaches
 
 * Piecewise linear segmentation , where initial values for a fixed
-number of break points must be specified [@Muggeo2003]; implemented in
+number of break-points must be specified [@Muggeo2003]; implemented in
 R package `segmented` uses a Boolean restarting method [@Muggeo2008],
 * Bayesian piecewise growth mixture models with pre-defined number of
 segments in R package `BayesPGGM` [@Lock2018],
@@ -546,7 +587,7 @@ data, for use in a dynamic programing recursion.
 
 ## Least-Squares Method
 
-Consider $n$ measured data pairs $\{(x_i,y_i, i=1,...,n\}$, with the
+Consider $n$ measured data pairs $\{(x_i,y_i), i=1,...,n\}$, with the
 dependent variable $y_i$ (eg. a measured value) and independent
 variable $x_i$ (eg. the time of measurement), for which we suspect a
 linear relation with intercept $\beta_0$ and slope $\beta_1$, and with
