@@ -4,23 +4,22 @@
 \alias{scanP}
 \title{Scan over different penalty \code{P} values}
 \usage{
-scanP(x, y, Pmax, l = 50, var = TRUE, use.matrix = TRUE,
-  plot = TRUE, verb = TRUE, ...)
+scanP(x, y, P, var = TRUE, use.matrix = TRUE, plot = TRUE,
+  verb = TRUE, ...)
 }
 \arguments{
 \item{x}{x-values}
 
 \item{y}{y-values}
 
-\item{Pmax}{maximal \code{P}}
+\item{P}{vector of penalties P to scan}
 
-\item{l}{number of \code{P} to test: \code{seq(0,Pmax,length.out=l)}}
+\item{var}{add the median of the variances of residuals of all
+segments to output (save time by \code{var=FALSE})}
 
-\item{var}{add the median of the variances of residuals of all segments
-to output}
-
-\item{use.matrix}{use the stored scoring function matrix for more efficient
-scan; set this to \code{FALSE} if you run into memory problems}
+\item{use.matrix}{use the stored scoring function matrix for more
+efficient scan; set this to \code{FALSE} if you run into memory
+problems}
 
 \item{plot}{plot results}
 
@@ -30,7 +29,7 @@ scan; set this to \code{FALSE} if you run into memory problems}
 }
 \description{
 This runs \code{\link{dpseg}} for different values of the penalty
-parameter \code{P} from 0 to \code{Pmax} and returns a matrix
-with two columns, the used \code{P} values and the resulting number
-of segments and (optionally) the median of segment variance of residuals.
+parameter \code{P} and returns a matrix with two columns, the used
+\code{P} values and the resulting number of segments and
+(optionally) the median of segment variance of residuals.
 }

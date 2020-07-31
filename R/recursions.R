@@ -28,28 +28,27 @@ estimateP <- function(x, y, plot=FALSE, ...) {
 #' Scan over different penalty \code{P} values
 #'
 #' This runs \code{\link{dpseg}} for different values of the penalty
-#' parameter \code{P} from 0 to \code{Pmax} and returns a matrix
-#' with two columns, the used \code{P} values and the resulting number
-#' of segments and (optionally) the median of segment variance of residuals.
+#' parameter \code{P} and returns a matrix with two columns, the used
+#' \code{P} values and the resulting number of segments and
+#' (optionally) the median of segment variance of residuals.
 #' @param x x-values
 #' @param y y-values
-#' @param Pmax maximal \code{P}
-#' @param l number of \code{P} to test: \code{seq(0,Pmax,length.out=l)}
-#' @param var add the median of the variances of residuals of all segments
-#' to output
-#' @param use.matrix use the stored scoring function matrix for more efficient
-#' scan; set this to \code{FALSE} if you run into memory problems
+#' @param P vector of penalties P to scan
+#' @param var add the median of the variances of residuals of all
+#'     segments to output (save time by \code{var=FALSE})
+#' @param use.matrix use the stored scoring function matrix for more
+#'     efficient scan; set this to \code{FALSE} if you run into memory
+#'     problems
 #' @param plot plot results
 #' @param verb print progress messages
 #' @param ... parameters for \code{\link{dpseg}} (except \code{P})
 #'@export
-scanP <- function(x, y, Pmax, l=50, var=TRUE, use.matrix=TRUE,
-                  plot=TRUE, verb=TRUE, ...) {
+scanP <- function(x, y, P, var=TRUE,
+                  use.matrix=TRUE, plot=TRUE, verb=TRUE, ...) {
 
-    if ( missing(Pmax) )
-        Pmax <- estimateP(x=x, y=y)
-    ps <- seq(0,Pmax,length.out=l)
+    ps <- P
     nsg <- rep(NA, length(ps))
+
     if ( var )
         vars <- nsg
     
@@ -282,10 +281,10 @@ recursion_linreg <- function(x, y, maxl, jumps=0, P=0, minl=3, S0=1,
             ## slope and intercept from i+1 to j:
             slp <- Sxy/Sxx
             
-            ## scoring function: -var vs. r2
+            ## scoring function: -var, r-squared-1 or Pearson-1 
             var <- -(Syy - Sxy*slp) / (n-1)
-            r2 <- slp*slp*Sxx/Syy
-            cor <- sqrt(r2)
+            r2 <- slp*slp*Sxx/Syy -1
+            cor <- sqrt(r2) -1
 
             ## get score(i,j): vari or r2i!
             scr <- get(paste0(type), mode="numeric")
@@ -304,8 +303,8 @@ recursion_linreg <- function(x, y, maxl, jumps=0, P=0, minl=3, S0=1,
                     cpti[idx] <- ((sy[j]) - slp*(sx[j]))/n
                 slpi[idx] <- slp
                 vari[idx] <- var
-                r2i[idx] <- r2
-                cori[idx] <- cor
+                r2i[idx] <- r2 +1
+                cori[idx] <- cor +1
             }
             ## store matrix
             if ( storem ) SCR[i,j] <- scr

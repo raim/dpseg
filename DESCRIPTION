@@ -20,6 +20,7 @@ Imports: Rcpp (>= 0.12.18)
 Suggests:
     knitr,
     htmltools,
+    RcppDynProg,
     microbenchmark,
     ggplot2
 LinkingTo: Rcpp

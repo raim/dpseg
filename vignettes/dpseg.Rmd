@@ -1,5 +1,5 @@
 ---
-title: "`dpseg`: piecewise linear segmentation by a simple dynamic programing algorithm"
+title: "Piecewise Linear Segmentation by Dynamic Programing"
 author: "Rainer Machne, Peter F. Stadler"
 date: "`r format(Sys.time(), '%d %m %Y')`"
 output:
@@ -10,7 +10,7 @@ output:
         fig_caption: true
 bibliography: dpseg.bib
 vignette: >
-  %\VignetteIndexEntry{`dpseg`: piecewise linear segmentation by dynamic programing}
+  %\VignetteIndexEntry{Piecewise Linear Segmentation by Dynamic Programing}
   %\VignetteEngine{knitr::rmarkdown}
   \usepackage[utf8]{inputenc}
 ---
@@ -21,10 +21,9 @@ knitr::opts_chunk$set(echo = TRUE, global.par=TRUE,
                       fig.height = 2.7, fig.width = 4, fig.align = "center")
 knitr::opts_knit$set(global.par = TRUE)
 
-veryfastpdf <- FALSE # no `generic` and no benchmarking
-fastpdf <- FALSE # few benchmarking repeats
+## redo benchmarking or use existing figure?
 redolong <- FALSE
-times <- ifelse(fastpdf,3,100)
+times <- 100
 ```
 
 ```{r, include=FALSE}
@@ -40,36 +39,29 @@ $$
 \newcommand{\lmin}{\ell_\text{min}}
 $$
 
-# Introduction 
+The R package `dpseg` performs piecewise linear segmentation of
+2-dimensional data by a dynamic programing algorithm. It was developed
+for time series data, dissection of bacterial growth phases, and for
+genome-wide read-count data from next generation sequencing.
 
-This R package performs piecewise linear segmentation of ordered data by
-a dynamic programing algorithm, provided via the function `dpseg`. It
-was developed for time series data, eg. growth curves, and for
-genome-wide read-count data from next generation sequencing. 
-
-`plot`, `print` and `predict` methods allow quick evaluation of the
+`print`, `plot` and `predict` methods allow quick evaluation of the
 results.  Parameter scanning routines (`estimateP`, `scanP`) help to
 evaluate the best choice of parameters for a given problem.
 
 The package and its documentation are also intended to serve as a
 tutorial on the concepts of linear regression, dynamic programing and
-the segmentation problem. A `movie` function visualizes the progress
-of the algorithm through the data.
+the segmentation problem. The `movie` function animates the progress
+of the algorithm through the data. Generic implementations of dynamic
+programing routines allow to test alternative segmentation criteria.
 
-The package also features generic implementations of dynamic
-programing routines where new segmentation criteria ("scoring
-functions") can be tested in base R and efficient versions
-implemented (and added to the package) in `Rcpp`.
 
-# Theory: Piecewise Linear Segmentation {#theory}
+# Theory {#theory}
 
 ## Recursion
 
-The problem is to find break-points in 2-dimensional data $\{(x_i,y_i),
-i=1,...,n\}$, with the dependent variable $y_i$ (eg. a measured value)
-and independent variable $x_i$ (eg. the time of measurement), that
-split the data into linear segments. This can be formulated as an
-optimization problem that can be solved by a dynamic programing recursion:
+The problem is to find break-points in 2-dimensional ordered data
+$\{(x_i,y_i), i=1,...,n\}$, eg., a time series.  This can be
+formulated as a dynamic programing recursion (section \@ref(appi)):
 
 $$
 \begin{equation}
@@ -77,89 +69,108 @@ S_j = \max_{i\le j} (S_{i-\jump} + \text{score}(i,j)) - P\;, (\#eq:recur)
 \end{equation}
 $$
 
-where $\text{score}(i,j)$ quantifies how well a segment between points
-$i$ and $j$ is defined. $P\ge 0$ is a break-point penalty term that
-allows to set lower bounds on segment lengths.  If the scoring
-function would take values between 0 and 1, the jump penalty parameter
-$P$ would serve as a lower bound on the length of a segment, $(j-i)>P$.
-Simple data-specific approaches to select an optimal $P$ are provided
-in section \@ref(selectp).
+where the scoring function $\text{score}(i,j)$ quantifies how well a
+segment between points $i$ and $j$ is defined.
 
+The break-point penalty term $P$ sets bounds on segment lengths and
+should be chosen close to the optimal value of the scoring function
+(section \@ref(selectp)).  Higher $P$ will yield longer segments, and
+especially when for non-monotonic data $P$ lower than
+the optimal value for the scoring function can work better.
+
+<!--If the scoring
+function would take values between 0 and 1, the jump penalty parameter
+$P$ would serve as a lower bound on the length of a segment, $(j-i)>P$.-->
 <!--It will accumulate in $S_j$, subtracted for each $k>i$, leading to a
 maximum further back at $i$.-->
-
+<!--
 Initialization of $S_0$ to a relatively large value avoids
 spurious segments of length 1 at $j=1$ by enforcing a break-point
 before $i=1$. $S_1$ is initialized to $S_1=-P$.
+-->
 
-The jump parameter $\jump \in \{0,1\}$ determines whether the
-break-point $i$ is both the end of the previous and start of the
-current segment ($\jump=0$) or the previous segments ends at $i-1$
-($\jump=1$). The latter choice allows larger discontinuous jumps
-between adjacent segments.
+The binary jump parameter $\jump \in \{0,1\}$ determines whether the
+break-point $i$ is both, the end of the previous and start of the
+current segment ($\jump=0$), or the previous segments ends at $i-1$
+($\jump=1$). The latter choice allows discontinuous jumps between
+adjacent segments.
 
-### Scoring Function
+## Scoring Functions
 
-To achieve segmentation into linear segments `dpseg` uses the negative
-variance of the residuals between data and the linear regression line
-fitted through data points from position $i$ to $j$  (section \@ref(appii)):
+Segmentation into linear segments can be achieved by using a goodness-of-fit
+measure. Linear models are often evaluated by the r-squared value $R^2$:
 
 $$
 \begin{equation}
-\text{score}(i,j)= -s_r^2\;.
+\text{score}(i,j)=  \frac{\Cov(x,y)^2}{\Var(y) \Var(x)} -1\;.
+(\#eq:scorer2)
+\end{equation}
+$$
+
+Subtracting 1 allows to use the default penalty of $P=0$. Using
+the Pearson correlation (square root of $R^2$) provides a slightly
+different scaling of the scoring function.
+
+However, $R^2$ depends on the slope (section \@ref(appii)) and will
+score poorly for segments without slope (Fig. \@ref(fig:custom)).
+The negative variance of the residuals between data and the regression
+line does not depend on the slopes and is for most cases a better choice:
+
+$$
+\begin{equation}
+\text{score}(i,j)= - \left(\Var(y) - \frac{\Cov(x,y)^2}{\Var(x)}\right)\;.
 (\#eq:score)
 \end{equation}
 $$
 
-Alternatively, the coefficient of determination $R^2$ (r-squared) or
-Pearson correlation $r$ can be used but these will ignore segments with
-slope 0  (sections \@ref(generic) & \@ref(appii)).
+Notably, incremental calculation of the variances (section \@ref(appii)) allows
+for a computationally efficient implementation of the recursion
+(Fig. \@ref(fig:benchmark)).
 
-Custom scoring functions can be passed as an argument to `dpseg` (section
-\@ref(generic)).
-
+<!--Custom scoring functions can be passed as an argument to `dpseg` to
+test alternative optimization criteria (section \@ref(generic)).-->
 
 
 ## Backtracing 
 
 During calculation of $S_j$ the position $i_\text{max}<j$ that yielded
-the maximal score is stored as a vector.  Then the segmentation can be
-easily retrieved by starting at the last position $j=n$, looking up,
-store and jump to its $i_\text{max}$.  These are the segment
-starts. If jumps were allowed ($\jump=1$), the previous segment ended
-one position ahead of the next segment, and this must be accounted for
-in back-tracing.
+the maximal score is stored as a vector.  The segmentation can be
+easily retrieved by starting at the last position $j=n$, the end of
+the last segment, looking up its $i_\text{max}$, the start of the
+segment, and proceed from $j=i_\text{max} - \jump$ (the end of the
+next segment).  If jumps were allowed ($\jump=1$) the previous segment
+ended one position ahead of the next segment at $i-1$, and this must be
+accounted for in back-tracing.
 
-This step is called backtracing and is implemented in both `R` and
-`Rcpp`. The following implementation reports all segment ends, as well
-as the start of the first segment:
 
 ```{r, eval=FALSE}
-backtrace <- function (imax, jumps = 0) {
+simple_backtrace <- function (imax, jumps = 0) {
     end <- length(imax) # end of the first segment = end of the data
     ends <- c(end)      # initiate vector
     while (end > 1) {
         end <- imax[end] - jumps # end of previous segment
         ends <- c(end, ends)     # note the order, new end is prepended
     }
-    ends[1] <- ends[1] + jumps   # correct start of first segment
     ends
 }
 ```
+
 
 ## Segment Length Restrictions
 
 Depending on the scoring function, short segments may not be
 meaningful, eg.  goodness-of-fit measures for linear regression such
 as the variance of residuals are 0 for segments of length $\ell=2$ and
-rather meaningless for length $\ell=3$. Thus we can restrict score
-function maximization for only $i\le(j-\lmin+1)$.
+an "optimal" segmentation would split the data in pairs with perfect
+"fits". Thus, we can restrict score function maximization for only
+$i\le(j-\lmin+1)$.
 
 When handling data sets much larger then the expected segment length,
 one can also define a maximal segment length, and thereby save memory
 and computation time by only considering $i\ge(j-\lmax +1)$.
 
-Combining both restrictions, and with $\Ell_x=\ell_x+1$:
+Combining both restrictions, and with $\Ell_x=\ell_x+1$ the recursion
+becomes:
 
 $$
 \begin{equation}
@@ -168,35 +179,23 @@ S_j = \max_{\substack{i\le j-\Ell_{\min}\\i\ge j-\Ell_{\max}}} (S_{i-\jump} + \t
 \end{equation}
 $$
 
-## Incremental Linear Regression
 
-The least-squares method (linear regression) is based on minimization
-of the residuals, the distance between a linear model and the
-data. Equation \@ref(eq:recurl) can be used to naturally extend this approach to
-the segmentation problem by finding break-points that minimize the
-variance of residuals between adjacent segments.
-
-The parameters of the least-squares minimization can be derived from
-variances and covariance of the dependent and independent
-variables. The variance of the residuals is:
-
-$$
-\begin{equation}
-s_r^2 = \Var(y) - \frac{\Cov(x,y)^2}{\Var(x)} = \frac{1}{n-1}\left(S_{yy} - \frac{S_{xy}^2}{S_{xx}}\right)\,. (\#eq:var)
-\end{equation}
-$$
-
-where $n$ is the length of the segment, and the `sum of squares'
-$S_{xx}, S_{yy}, S_{xy}$, can be calculated incrementally from sums of
-the data, eg., $S_{xx} = \sum x_i^2 - \frac{1}{n} (\sum x_i)^2$ (see
-Apppendix), allowing for an efficient implementation of equation
-\@ref(eq:recurl).
-
-
+<!--
 ## Planned Extensions (TODOs)
 
 The following functionalities are not yet implemented. **Feel free
 to contact the authors if you want to contribute.**
+
+### Normalize Scoring Functions
+
+normalize scoring function between 0 and 1;
+for -var(res) this would mean setting a maximal variance
+
+\begin{equation}
+\text{score}(i,j) = 1 - var(res)/var_\text{max}
+\end{equation}
+
+$min(var(res))$ ?
 
 ### Handling Special Segments
 
@@ -223,6 +222,7 @@ Generate different scoring matrices, eg. by the `segmenTier` package
 similar distribution $S_j'$ and use in `segmenTier`'s backtracing
 function.
 
+-->
 
 # Usage
 
@@ -235,15 +235,15 @@ x-values of the segments, the start and end indices in the data vectors,
 and the linear regression coefficients for the segments (intercept,
 slope, r-squared, variance).
 
-```{r dpsegdemo}
+```{r dpsegdemo, fig.cap="Segmentation of a growth curve (*E. coli* in M9 minimal medium) by `dpseg`. Vertical lines indicate segment starts (dashed red) and ends (solid black). The `predict` method returns the piecewise linear model (dashed yellow).\\label{fig:dpseg}"}
 library(dpseg)
 
 jumps <- FALSE # allow discrete jumps between segments?
 P <- 1e-4      # break-point penalty, use higher P for longer segments
 
 # get example data `oddata` - bacterial growth measured as optical density OD
-x <- oddata$Time
-y <- log(oddata[,"A2"]) # note: exponential growth -> log(y) is linear
+x <- oddata$Time[-(1:2)]
+y <- log(oddata[,"A2"])[-(1:2)] # note: exponential growth -> log(y) is linear
 
 # NOTE: the scoring function results are stored as a matrix for re-use below
 segs <- dpseg(x=x, y=y, jumps=jumps, P=P, store.matrix=TRUE)
@@ -252,7 +252,7 @@ plot(segs)
 lines(predict(segs),lty=2, lwd=3, col="yellow")
 ```
 
-## Explorative & Educational Movies
+### Explorative & Educational Movies
 
 For both, educational purposes or detailed evaluation of novel scoring
 functions (section \@ref(generic)) or parameters,
@@ -275,9 +275,6 @@ of the scoring function. For this function to work, the option
 knitr::include_graphics(c("figures/movie.gif"))
 ```
 
-```{r, include=FALSE}
-par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
-```
 
 
 ## Selection of the Penalty Parameter $P$ {#selectp}
@@ -291,8 +288,8 @@ A more meaningful way to restrict segment lengths for given data is to
 explicitly allow higher variance of segments.  This can be achieved
 with the break-point penalty parameter $P$. This parameter can be
 directly used to tune segmentation. It can be chosen in the order of
-magnitude of the tolerated variances. **A higher $P$ will** allow higher
-variance of the individual segments and **yield longer segments**.
+magnitude of the tolerated variances. A higher $P$ will allow higher
+variance of the individual segments and yield longer segments.
 
 To choose an optimal $P$ for a given application, the package offers
 two functions: `estimateP` and `scanP`.  `estimateP` makes use of the
@@ -300,9 +297,13 @@ excellent performance of base R's `smooth.spline` implementation and
 reports the variance of the residuals; option `plot=TRUE` allows to
 evaluate results:
 
+```{r, include=FALSE}
+par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
+```
+
 ```{r}
 p <- estimateP(x=x, y=y, plot=TRUE)
-plot(dpseg(x=x, y=y, jumps=jumps, P=round(p,5)))
+plot(dpseg(x=x, y=y, jumps=jumps, P=round(p,3)))
 ```
 
 The reported value is a good starting point. For our example data,
@@ -320,19 +321,22 @@ simple_estimateP <- function (x, y, ...) {
 }
 ```
 
-We can use the function `scanP` to calculate segmentations from 0 to a
-$P_\text{max}$ and inspect the resulting numbers of segments and the
+The convenience function `scanP` calculates segmentations for a vector
+of $P$ values and returns (plots) the resulting numbers of segments and the
 median of segment variances of residuals. Based on these values one
 can select a value of $P$ that splits the data into a reasonable
 number of segments with acceptable variance of residuals:
 
-```{r}
-sp <- scanP(x=x, y=y, Pmax=estimateP(x=x, y=y, plot=FALSE), plot=TRUE)
-```
-
 ```{r, include=FALSE}
 par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
 ```
+
+```{r scanp, eval=TRUE, fig.cap="A higher $P$ will yield fewer and longer segments. $P$ should be chosen close to the optimal value of the scoring function. \\label{fig:pscan}"}
+
+## NOTE: dpseg is slower for many segments!
+sp <- scanP(x=x, y=y, P=seq(-.01,.1,length.out=50), plot=TRUE)
+```
+
 
 ## Pre-Calculated Scoring Matrix
 
@@ -360,15 +364,18 @@ break-point indices in the original data vectors. The `predict` and
 `addLm` to add the original $x,y$ data and linear regression
 coefficients (via `lm`) for the calculated segments:
 
-```{r addlm}
+```{r, include=FALSE}
+par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
+```
+
+```{r addlm, fig.cap="Compared to the first run above both, the larger $\\lmin=5$ and $P=0.0002$, contributed to get fewer segments, while the lower $\\lmax=50$ split the last segment in two."}
+
 ## add lm-based regression coefficients
 segm <- addLm(segm, x=x, y=y)
 plot(segm)
 ```
 
-Compared to the first run above the larger $\lmin=5$ and $P=0.0002$
-contributed both to get fewer segments, while the lower $\lmax=50$
-split the last segment in two.
+
 
 
 ## Custom Scoring Functions {#generic}
@@ -385,21 +392,23 @@ parameters (`store.values=FALSE`), we can use the option `add.lm=TRUE`
 to add intercept and slope data via base R's `lm`, required for the
 `predict` and `plot` methods.
 
-```{r, eval=FALSE}
+```{r, include=FALSE}
+par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
+```
+
+```{r customscoring, eval=FALSE}
 score_rsq <- function(i, j, x, y,...) summary(lm(y[i:j]~x[i:j]))$r.squared
-segn <- dpseg(x=x, y=y, jumps=jumps, P=1, scoref=score_rsq, 
+segn <- dpseg(x=x, y=y, jumps=jumps, P=.99, scoref=score_rsq, 
               store.values=FALSE, store.matrix=TRUE, add.lm=TRUE)
 plot(segn) 
 ```
 
-```{r customscoring, echo=FALSE}
+```{r custom, echo=FALSE, fig.cap="Note, that as above a meaningful penality term $P$ should be close to the optimal value of the scoring function, here $R^2=1$."}
+
 # NOTE: since running custom scoring functions takes long,
 # the results were pre-calculated for the vignette
 knitr::include_graphics(c("figures/customscoring-1.png"))
 ```
-
-Note, that as above a meaningful penality term $P$ should be close to
-the optimal value of the scoring function, here $R^2=1$. 
 
 
 
@@ -413,7 +422,7 @@ with segment length restrictions a linear regression with base R's
 `lm` function is performed $(n-1)*(\lmax-\lmin+1)$ times.
 
 A more efficient implementation calculates the linear regression
-parameters incrementally (eq. \@ref(eq:var) and section \@ref(appii))
+parameters incrementally (eq. \@ref(eq:score) and section \@ref(appii))
 while looping through the data.  Benchmarking of different
 implementations, using a growth curve of a culture of *Escherichia
 coli* cells, showed that this incremental implementation was about 2
@@ -427,8 +436,17 @@ as input to `dpseg`, the recursion was ca. 25% faster. This allows to
 scan over parameters $P$, $\jump$, $\lmin$ and $\lmax$ more
 efficiently.
 
+The related package `RcppDynProg` function `piecewise_linear` was
+only slightly faster than incremental calculation in base R.
 
-```{r benchmark, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="Benchmarking of R & Rcpp implementations\\label{fig:benchmark}"}
+
+```{r rcppdynprog, echo=FALSE, eval=FALSE}
+yp <- RcppDynProg::piecewise_linear(x=x,y=y)
+plot(x,y)
+lines(x,yp, col=2, lwd=2)
+```
+
+```{r benchmark, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="Benchmarking of R & Rcpp implementations."}
 
 if (!redolong) {
     knitr::include_graphics("figures/benchmark-1_100.png")
@@ -436,6 +454,9 @@ if (!redolong) {
     ## time recursion_generic, recursion_linreg and recursion_linreg_c
     library(microbenchmark)
     library(ggplot2)
+
+    ## USE check_results to compare different implementations
+    ## currently deactivated, since RcppDynProg is also tested
     check_results <- function(values) {
         error <- FALSE
         for ( i in 2:length(values) )
@@ -449,7 +470,7 @@ if (!redolong) {
     SCR <- Sj$SCR
     
     ## NOTE `times` defined in knitr pre-amble to speed up compilation
-      ## generic_r takes very long, only for final figure
+    ## generic_r takes very long, only for final figure
     mbm <- microbenchmark::microbenchmark(times=times,
                           "generic_r" = {
                               Sjg<- dpseg(x=x, y=y, jumps=jumps, P=P, verb=0, 
@@ -471,7 +492,11 @@ if (!redolong) {
                           "precalculated_rcpp" = {                          
                               Sjp <- dpseg(y=SCR, jumps=jumps, P=P, verb=0)
                               Sjp$traceback},
-                          check = check_results)
+			  "RcppDynProg" = {
+			      Sjp <- RcppDynProg::piecewise_linear(x=x,y=y)
+			      Sjp
+			      },    
+                          check = NULL) #check_results)
     
     #mbm
     ggplot2::autoplot(mbm)
@@ -480,32 +505,35 @@ if (!redolong) {
 }
 ```
 
-# Similar Packages and Algorithms
+# Related Packages and Algorithms
 
-## Segmentation by dynamic programing
+
+Segmentation by dynamic programing:
 
 * Segmentation by dynamic programing [@Lemire2007] and more detailed arXive
   version in [@Lemire2006],
-* The `RcppDynProg` package follows a very similar approach as `dpseg`, with more
-sophisticated linear regression but wihtout incremental calculation,
-thus only applicable for short time series:
-http://www.win-vector.com/blog/2018/12/introducing-rcppdynprog/ ,
+* The `RcppDynProg` package follows a very similar approach as
+  `dpseg`, with more sophisticated linear regression but wihtout
+  incremental calculation, thus only applicable for short time series:
+  http://www.win-vector.com/blog/2018/12/introducing-rcppdynprog/ ,
 * Similarity-based segmentation of multi-dimensional signal by dynamic
-programming [@Machne2017]
+  programming [@Machne2017]
 
-## Piecewise linear segmentation by alternative approaches
+Piecewise linear segmentation by alternative approaches:
 
 * Piecewise linear segmentation , where initial values for a fixed
-number of break-points must be specified [@Muggeo2003]; implemented in
-R package `segmented` uses a Boolean restarting method [@Muggeo2008],
+  number of break-points must be specified [@Muggeo2003]; implemented in
+  R package `segmented` uses a Boolean restarting method [@Muggeo2008],
 * Bayesian piecewise growth mixture models with pre-defined number of
-segments in R package `BayesPGGM` [@Lock2018],
+  segments in R package `BayesPGGM` [@Lock2018],
 
 
 
-# APPENDIX I: Dynamic Programing Implementation in base R {#appi}
+# Dynamic Programing in base R {#appi}
 
-The implementation of equation \@ref(eq:recurl) is straightforward:
+The implementation of the recursion \@ref(eq:recurl),
+the scoring function  \@ref(eq:score) and the `backtrace` is
+straightfoward:
 
 ```{r, eval=TRUE, echo=TRUE}
 ## RECURSION
@@ -530,21 +558,10 @@ recursion <- function(x, y,  maxl, jumps=0, P=0, minl=3, S0=1) {
   imax
 }
 
-```
-
-with the negative variance of residuals as scoring function
-(eq. \@ref(eq:score)):
-
-```{r, echo=TRUE}
+## SCORING FUNCTION
 score <- function(x, y, k, l) -var(residuals(lm(y[k:l]~x[k:l])))
-```
 
-and backtracing as outlined in section \@ref(theory), with correction
-of segment ends if discrete jumps between segments ($\jump=1) were
-allowed:
-
-```{r, eval=TRUE}
-# backtracing
+## backtracing
 backtrace <- function(imax, jumps=0) {
   end = length(imax) # end of last segment
   ends = end
@@ -560,7 +577,12 @@ backtrace <- function(imax, jumps=0) {
 We construct a simple test case, with three linear segments without
 jumps, and added noise:
 
-```{r, eval=TRUE, echo=TRUE}
+
+```{r, include=FALSE}
+par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
+```
+
+```{r, eval=TRUE, echo=TRUE, fig.cap="Correction segmentation (horizontal lines) for a primitive test case."}
 # simple test case 
 k1=1
 k2=.05
@@ -573,12 +595,6 @@ ym <- c(y1, y2, y3)
 nsd <- .25 # noise, standard deviation
 y <- ym + rnorm(length(ym), 0, nsd) # add noise
 x <- 1:length(y)
-```
-
-and above recursion and backtracing yields the correction segmentation
-(horizontal lines and slopes):
-
-```{r generic, eval=TRUE}
 
 ## run recursion
 JUMPS = 0
@@ -588,14 +604,25 @@ imax = recursion(x, y, maxl=length(x), jumps=JUMPS, P=0, minl=3, S0=1)
 ends = backtrace(imax, jumps=JUMPS)
 print(ends)
 
+## plot
 plot(x,y)
 lines(x,ym)
 legend("bottom", title="slopes:", legend=paste(k1,k2,k3,sep=", "), bty="n")
 abline(v=ends)
 ```
 
+```{r, echo=FALSE, eval=TRUE}
+## for development only: silently reload data to test code
+jumps <- FALSE # allow discrete jumps between segments?
+P <- 1e-4      # break-point penalty, use higher P for longer segments
 
-# APPENDIX II: Incremental Linear Regression  {#appii}
+# get example data `oddata` - bacterial growth measured as optical density OD
+x <- oddata$Time
+y <- log(oddata[,"A2"]) # note: exponential growth -> log(y) is linear
+```
+
+
+# Incremental Linear Regression  {#appii}
 
 Summarized values such as the `mean` can not be calculated
 incrementally.  We are looking for method to calculate linear
@@ -630,7 +657,7 @@ $\beta_1$, that minimize the deviation of the data from this line.
 
 $$
 \begin{equation}
-f(\beta_0, \beta_1) \equiv \sum_{i=1}^n r_i^2 = \sum_{i=1}^n (y_i-\beta_0-\beta_1 x_i)^2 (\#eq:beta)
+f(\beta_0, \beta_1) = \sum_{i=1}^n r_i^2 = \sum_{i=1}^n (y_i-\beta_0-\beta_1 x_i)^2 (\#eq:beta)
 \end{equation}
 $$
 
@@ -741,8 +768,8 @@ the **variance**, $\Var(x)$:
 
 $$
 \begin{align}
-\tilde s_x^2 =& \frac{1}{n} S_{xx}\\
-s_x^2 =& \frac{1}{n-1}S_{xx} &\equiv \Var(x)
+& \tilde s_x^2 =& \frac{1}{n} S_{xx}\\
+ \Var(x) \equiv & s_x^2 =& \frac{1}{n-1}S_{xx}
 \end{align}
 $$
 
@@ -768,10 +795,10 @@ $$
 Going back to our residual error minimization in equation
 \@ref(eq:emin), we see that the slope of our regression line is given
 by the ratio of the data co-variance over the variance of the $x$
-data, where the normalization term is cancelled out:
+data, and the normalization terms are cancelled out:
 
 $$
-b_1= \frac{\Cov(x,y)}{\Var(x)}\;.
+b_1 = \frac{\Cov(x,y)}{\Var(x)}\;.
 $$
 
 ### Standard Deviation & Standard Error
@@ -861,9 +888,11 @@ $$
 and get
 
 $$
+\begin{equation}
 R^2 = \frac{SQE}{SQT} = \frac{S_{xy}^2}{S_{xx}S_{yy}} = b_1 \frac{S_{xy}}{S_{yy}} = \frac{\Cov(x,y)}{\Var(x)}\cdot\frac{\Cov(x,y)}{\Var(y)}\;.
+(\#eq:r2)
+\end{equation}
 $$
-
 
 Notably, r-squared is also the squared version of the **Pearson
 correlation** $r$:
@@ -877,18 +906,19 @@ expressions $\sum x_i^2$, $\sum x_i$, $\sum y_i^2$, $\sum y_i$, and
 $\sum x_i y_i$, and using the expanded forms of the sum of squares in
 equation \@ref(eq:sos).
 
-Both, r-squared (`type="r2"`) and Pearson correlation (`type="r"`) can
-be used as optional scoring functions of `dpseg`.
+Both, r-squared (`type="r2"`, eq. \@ref(eq:scorer2)) and Pearson
+correlation (`type="cor"`) can be used as optional scoring functions
+of `dpseg`.
 
 ### Variance of Residuals: $s_r^2$
 
 The r-squared value reflects a direct linear dependance of $y$ on $x$
 values, and depends on the slope $b_1\ne0$. When segmenting a curve
 into linear parts, the $R^2$-based goodness-of-fit measure ignores
-regions without change in $y$ at $b_1=0$, where data spreads around a
-mean value $\bar y= b_0$. This can be seen, eg., in above example for
-generic implementations, where a short segment of the data is ignored
-when using $R^2$ in the scoring functions.
+regions without change in $y$ at $b_1\approx 0$, where data spreads
+around a mean value $\bar y= b_0$. This can be seen in Figure
+\@ref(fig:custom) where a short segment of the data is ignored when
+using $R^2$ as scoring functions.
 
 The variance of the residuals is independent of the slope and is thus
 a better optimiziation criterium for piecewise linear segmentation:
@@ -936,7 +966,10 @@ $$
 and incrementally calculate the variance of the residuals as:
 
 $$
+\begin{equation}
 s_r^2 = \frac{1}{n-1}\left(S_{yy} - \frac{S_{xy}^2}{S_{xx}}\right)\,.
+(\#eq:var)
+\end{equation}
 $$
 
 And this is used as the default scoring function (`type="var"`,

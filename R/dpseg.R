@@ -94,20 +94,20 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 
 #' dynamic-programming based linear segmentation
 #' 
-#' \code{dpseg} will split a curve into linear segments by
-#' a straight forward dynamic programming Ansatz.
-#' The recursion calculates
-#' \deqn{S_j = max (S_{i-jumps} + score(i,j) - P)}{S[j] = max(S[i-jumps] + score(i,j) -P)}.
-#' where the fitscore is, eg. a measure of the goodnes of the fit of a linear
-#' regression \code{y~x} from data points i to j (see Details),
-#' \code{P} is a jump penality that implicitly regulates the number of
-#' segments, and \code{jumps==1} allows for discontinuous jumps.
-#' Additionally \code{minl} and \code{maxl} specify minimal and maximal
-#' lengths of segments, where the latter allows to significantly decrease
-#' memory usage when the data is much longer then the expected segment length.
+#' \code{dpseg} will split a curve into linear segments by a straight
+#' forward dynamic programing recursion: \deqn{S_j = max (S_{i-jumps}
+#' + score(i,j) - P)}{S[j] = max(S[i-jumps] + score(i,j) -P)}.  where
+#' the fitscore is, a measure of the goodnes of the fit of a linear
+#' regression \code{y~x} from data points i to j, \code{P} is a
+#' break-point penality that implicitly regulates the number of
+#' segments (higher P: longer segments), and \code{jumps==1} allows
+#' for disjoint segments.  Additionally \code{minl} and \code{maxl}
+#' specify minimal and maximal lengths of segments, where the latter
+#' allows to significantly decrease memory usage when the data is much
+#' longer then the expected segment length.
 #'
-#' Details: TODO, available recursions, types [var(res), vs. r2, vs. cor].
-#' choice of P, etc.
+#' See the \code{vignette("dpseg")} for the theory and details on the
+#' choice of scoring functions and selection of the penalty parameter P.
 #' @param x x-values
 #' @param y y-values or a pre-calculated scoring matrix
 #' @param maxl maximal segment length
@@ -119,7 +119,7 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #' @param S0 initialization of S[0], high to avoid length 1 cutoffs at start
 #' @param type type of scoring function: available are "var" for
 #' "variance of residuals", "cor" for Pearson correlation, or "r2" for
-#' r-squared; see `Details'.
+#' r-squared; see the package \code{vignette("dpseg")} for details.
 #' @param store.values store scoring values (linear regression results)
 #' @param store.matrix store the fitscore matrix
 #' @param verb print progress messages

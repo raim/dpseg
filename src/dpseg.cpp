@@ -172,9 +172,9 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
       if ( type=="var" ) 
 	scr = -var;
       else if ( type=="cor" )
-	scr = cor;
+	scr = cor -1;
       else if ( type=="r2" )
-	scr = rsq;
+	scr = rsq -1;
 
       // CALCULATE SCORE
       double si1;
