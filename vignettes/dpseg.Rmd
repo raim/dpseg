@@ -62,7 +62,7 @@ programing routines allow to test alternative segmentation criteria.
 
 The problem is to find break-points in 2-dimensional ordered data
 $\{(x_i,y_i), i=1,...,n\}$, eg., a time series.  This can be
-formulated as a dynamic programing recursion (section \@ref(appi)):
+formulated as a dynamic programing recursion:
 
 $$
 \begin{equation}
@@ -76,7 +76,7 @@ segment between points $i$ and $j$ is defined.
 The break-point penalty term $P$ sets bounds on segment lengths and
 should be chosen close to the optimal value of the scoring function
 (section \@ref(selectp)).  Higher $P$ will yield longer segments, and
-especially when for non-monotonic data $P$ lower than
+especially for non-monotonic data $P$ lower than
 the optimal value for the scoring function can work better.
 
 <!--If the scoring
@@ -141,7 +141,7 @@ the last segment, looking up its $i_\text{max}$, the start of the
 segment, and proceed from $j=i_\text{max} - \jump$ (the end of the
 next segment).  If jumps were allowed ($\jump=1$) the previous segment
 ended one position ahead of the next segment at $i-1$, and this must be
-accounted for in back-tracing.
+accounted for in backtracing.
 
 
 ```{r, eval=FALSE}
