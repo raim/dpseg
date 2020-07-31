@@ -37,6 +37,7 @@ $$
 \newcommand{\Cov}{\mathrm{Cov}}
 \newcommand{\lmax}{\ell_\text{max}}
 \newcommand{\lmin}{\ell_\text{min}}
+\newcommand{\def}{\stackrel{\mathrm{def}}{=}}
 $$
 
 The R package `dpseg` performs piecewise linear segmentation of
@@ -743,17 +744,17 @@ statistical measures of the data:
 
 $$
 \begin{align}
-S_{xx} \equiv& \sum(x_i - \bar x)^2 &=& \sum x_i^2 - \frac{1}{n} (\sum x_i)^2\\ 
-S_{yy} \equiv& \sum(y_i - \bar y)^2 &=& \sum y_i^2 - \frac{1}{n} (\sum y_i)^2\\ 
-S_{xy} \equiv& \sum(y_i - \bar y)(x_i - \bar x) &=& \sum y_i x_i - \frac{1}{n} \sum y_i\sum x_i
+S_{xx} \def & \sum(x_i - \bar x)^2 &=& \sum x_i^2 - \frac{1}{n} (\sum x_i)^2\\ 
+S_{yy} \def & \sum(y_i - \bar y)^2 &=& \sum y_i^2 - \frac{1}{n} (\sum y_i)^2\\ 
+S_{xy} \def & \sum(y_i - \bar y)(x_i - \bar x) &=& \sum y_i x_i - \frac{1}{n} \sum y_i\sum x_i
 (\#eq:sos)
 \end{align}
 $$
 
-Their expanded forms consist of simple additions of simple sums of the
+Their expanded forms consist of additions of simple sums of the
 data, and will thus allow to calculate the "sum of squares"
 incrementally. An important caveat is that the expanded forms
-can become 0 for large $\bar x^2$, known "catastropic cancellation".
+can become 0 for large $\bar x^2$, known as "catastropic cancellation".
 
 
 ## Useful Definitions
@@ -768,8 +769,8 @@ the **variance**, $\Var(x)$:
 
 $$
 \begin{align}
-& \tilde s_x^2 =& \frac{1}{n} S_{xx}\\
- \Var(x) \equiv & s_x^2 =& \frac{1}{n-1}S_{xx}
+ &\; \tilde s_x^2 =& \frac{1}{n} S_{xx}\\
+ \Var(x) \def &\; s_x^2 =& \frac{1}{n-1}S_{xx}
 \end{align}
 $$
 
@@ -789,7 +790,7 @@ Again a similar concept exists combining $x$ and $y$ data, and this is called
 **co-variance**, $\Cov(x,y)$:
 
 $$
-\Cov(x,y) \equiv s_{xy}^2 = \frac{1}{n-1} S_{xy}\;.
+\Cov(x,y) \def  s_{xy}^2 = \frac{1}{n-1} S_{xy}\;.
 $$
 
 Going back to our residual error minimization in equation
@@ -852,14 +853,14 @@ orignal data $\bar y$:
 
 
 \begin{equation}
-SQE \equiv \sum (\hat y_i - \bar y)^2\;,
+SQE \def  \sum (\hat y_i - \bar y)^2\;,
 \end{equation}
 
 and the "Sum of sQuares Total" ($SQT$) describes
 the total spread of the data around its mean:
 
 \begin{equation}
-SQT \equiv \sum (y_i - \bar y)^2 = S_{yy}\;.
+SQT \def  \sum (y_i - \bar y)^2 = S_{yy}\;.
 \end{equation}
 
 
@@ -867,7 +868,7 @@ Their ratio is the fraction of the total data spread that we can
 explain by our regression line, oftend denoted **r-squared**:
 
 $$
-R^2 \equiv \frac{SQE}{SQT}\;,
+R^2 \def  \frac{SQE}{SQT}\;,
 $$
 
 which reaches $R^2\rightarrow 1$ for a perfect fit.
@@ -933,7 +934,7 @@ Minimization of the "Sum of sQuares of the Residuals" ($SQR$) was our
 initial optimization criterium (eq. \@ref(eq:beta)):
 
 $$
-SQR \equiv \sum r_i^2 = \sum(y_i- \hat y_i).
+SQR \def  \sum r_i^2 = \sum(y_i- \hat y_i).
 $$
 
 To obtain an expression for easy calculation we partition the residual sum of 
