@@ -999,7 +999,8 @@ SQT &= SQE + SQR
 \end{align}
 $$
 
-<!-- TODO: proof $\sum r_i \hat y_i = 0$ and $\bar y \sum r_i =0$.-->
+<!-- NOTE: $\sum r_i \hat y_i = 0$ and $\bar y \sum r_i =0$ since \sum
+r_i =0-->
 
 In other words the total spread of the data is the sum of the spread
 explained by our regression line $\hat y$ and the spread that remains
@@ -1010,9 +1011,6 @@ $$
 \sum r_i^2 &= \sum(y_i- \bar y_i) - \sum(\hat y_i - \bar y)^2  = SQT - SQE\;,
 \end{align}
 $$
-
-<!-- SQT - SQE = S_{yy} - \frac{S_{xy}^2}{S_{xx}}\;,-->
-
 
 and the variance of the residuals as:
 
