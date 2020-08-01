@@ -5,7 +5,6 @@ using namespace Rcpp;
 /// dpseg in Rcpp, see R/dpseg.R for documentation
 
 // initialize a matrix to NA
-// from https://stackoverflow.com/questions/23748572/initializing-a-matrix-to-na-in-rcpp
 // [[Rcpp::export]]
 NumericMatrix na_matrix(int n){
   NumericMatrix m(n,n) ;

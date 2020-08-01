@@ -1,6 +1,6 @@
 ### OLD FUNCTION OF FIRST IMPLEMENTATIONS,
 ### NOT USED BUT IMPLEMENTATION WAS MORE GENERAL & MODULAR
-### PERHAPS FOR LATER USE
+### PERHAPS FOR LATER RE-USE & EDUCATIONAL PURPOSES
 
 ## linear regression function, RcppEigen::fastLm,
 ## must return an S3 object containing the residuals,
