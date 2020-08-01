@@ -120,14 +120,14 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #' @param type type of scoring function: available are "var" for
 #' "variance of residuals", "cor" for Pearson correlation, or "r2" for
 #' r-squared; see the package \code{vignette("dpseg")} for details.
+#' @param scoref alternative scoring function 
 #' @param store.values store scoring values (linear regression results)
 #' @param store.matrix store the fitscore matrix
 #' @param verb print progress messages
-#' @param move logical indicating whether move is required in backtracing,
-#' obsolete: was different from \code{jumps} for \code{S[i]+score(i+1,j)}
 #' @param add.lm add a linear fit using R base \code{lm} for final segments;
 #' may save memory/speed if \code{store.values==FALSE}
-#' @param scoref alternative scoring function 
+#' @param move logical indicating whether move is required in backtracing,
+#' required for the alternative recursion \code{S[i]+score(i+1,j)} (obsolete!)
 #' @param recursion internal recursion function to be used for segmentation, 
 #' mostly for debugging and development , and may be required to test novel
 #' scoring functions \code{scoref} 
@@ -157,9 +157,9 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #'  
 #' @export
 dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
-                  type="var", verb=1, move, 
+                  type="var", scoref, verb=1, move, 
                   store.values=TRUE, store.matrix=FALSE, add.lm=FALSE,
-                  recursion, backtrace, scoref, ...) {
+                  recursion, backtrace, ...) {
 
 
     ## SELECT RECURSION
@@ -170,7 +170,8 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
 
         fname <- as.character(substitute(scoref))
         if ( verb>0 )
-            cat(paste0("using generic recursion with type \"",fname,"\"\n"))
+            cat(paste0("using generic recursion for scoring function \"",
+                       fname,"\"\n"))
 
         if ( missing(recursion) )
             recursion <- recursion_generic
@@ -179,6 +180,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     }
 
     ## pre-calculated matrix for generic recursion
+    ## TODO: instead introduce proper class for scoring function matrix 
     if ( class(y)=="matrix" ) { 
         
         if ( verb>0 )
@@ -214,7 +216,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
 
     }
 
-    ## default scoring and backtrace functions
+    ## DEFAULT SCORING AND BACKTRACE FUNCTIONS
     if ( missing(backtrace) )
         backtrace <- backtrace_c
     if ( missing(recursion) )
@@ -223,6 +225,8 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
 
     ## ALLOW DISCONTINUOUS JUMPS?
     ## # only S[i] + score(i+1,j) requires jumps & !move
+    ## TODO: move vs. jump was for testing different indexing,
+    ##       keep or remove?
     if ( missing(move) ) move <- jumps 
     jumps <- as.numeric(jumps) # switch between (i,j) and (i+,j)
     move <- as.numeric(move) # switch between S[i-1] and S[i]
@@ -230,15 +234,16 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     ## total length
     N <- length(x)
 
-    ## start at x=0 to avoid big integer overflow
+    ## start at x=0 to avoid big integer overflow (x^2)
+    ## and catastrophic cancellation
     x1 <- x[1]
     x <- x-x1
     
-    ## correct maximal length?
+    ## correct maximal length
     if ( missing(maxl) ) maxl <- N - jumps + move
     if ( maxl>(N-jumps+move) ) maxl <- N - jumps + move
   
-    ## correct minimal length?
+    ## correct minimal length
     if ( minl<3 ) {
         warning("minimal length ", minl, " too short, set to minl=3; N=",N)
         minl <- 3
@@ -273,29 +278,21 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     ## 2) BACKTRACING
     if ( verb>1 )
         cat(paste("done with recursion, back-tracing\n"))
-    ## move=1 reports previous ends from S[i-1] score(i,j)
+
+    ## move=1 shifts ends from S[i-1] score(i,j)
     ends <- backtrace(Sj$imax, jumps=move)
 
-    ## temporary!! cure upstream?
-    #ends[ends<1] <- 1
-    #if ( ends[1]<1 ) {
-    #    warning("fixing start<1:", ends[1])
-        #cat(paste("OK", ends[1], "\n"))
-        #ends[1] <- 1
-                                        #}
     ## fix first segment in S[i-1] score(i,j)
     if ( move ) ends[1] <- ends[1]+1
     
-    ## 3) re-create original data (removed infinite/NA values
+    ## 3) re-create original data (removed infinite/NA values)
 
     ## add back first x
     x <- x+x1
 
-
     ## add back NA/infinite values
     ## NOTE: makes dpseg very slow for many NA/Inf in long series!!
-    ## TODO: find more efficient version or
-    ## move this to Rcpp or make more efficient
+    ## TODO: find more efficient version or move to Rcpp 
     addValue <- function(x, r, val, add=0) {
         if ( r>length(x) )
             x <- c(x+add, val)
@@ -340,14 +337,13 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     ## imax[j] for max((j-maxl)<i<=(j-minl) Si + fitscore(i+1,j)
     segs <- sgtable(ends, jumps=jumps)
 
-    ## TODO: change to S(j) = max S(i-1) + fitscore(i,j) to
-    ## to avoid the ugly separate calculation of 1-j segments
+    ## store parameters and matrices calculated during recursion
     if ( store.values & "values"%in%names(Sj) ) {
 
         val <- Sj$values
         ## add parameters
 
-        ## TODO: get correct cooridantes for first/last segment
+        ## TODO: get correct coordinates for first/last segment
         cor <- "end"
         maxi <- segs[,cor] 
         segs <- cbind(segs, intercept=val$icpt[maxi])
@@ -355,9 +351,9 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
         segs <- cbind(segs, r2=val$irsq[maxi])
         segs <- cbind(segs, var=val$ivar[maxi])
 
+        ## TODO: perhaps remove the alternative scoring function and skip this?
         ## for S[i] + score(i+1,j)
         if ( "jvar"%in%names(val) ) {
-            ##stop("")
             segs[1,"var"] <- val$jvar[segs[1,"end"]]
             segs[1,"intercept"] <- val$jcpt[segs[1,"end"]]
             segs[1,"slope"] <- val$jslp[segs[1,"end"]]
@@ -368,25 +364,22 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     } else if ( store.values )
         warning("recursion didn't return fit values: can't `store.values`")
     
-    ## TODO: keep this to allow potential cross-check of internal
-    ## linear regression
-    
-    ## 5) optionally add R base lm fits
+    ## 5) optionally add R base lm fits, for debugging,
+    ##    and for custom scoring functions/recursion_generic
     if ( add.lm ) {
         if ( verb>1 )
             cat(paste("done with tables, adding lm results\n"))
 
+        ## perform lm fits
         fits <- fitseg(x, y, segs)
-        ## add slopes - GROWTHRATES
+        ## add slopes 
         segs <- slopes(x, y, segs, fits)
 
-        ## rm .lm tag if no values where added by recursion
-        #if ( !store.values ) colnames(segs) <- sub("\\.lm$","", colnames(segs))
-        
+        ## add full fit objects
         Sj[["fits"]] <- fits
     }
     
-    ## add x breakpoints!
+    ## add breakpoints in x coordinates!
     segs <- cbind.data.frame(x1=x[segs[,"start"]],
                              x2=x[segs[,"end"]],segs)
 

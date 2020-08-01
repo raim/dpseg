@@ -7,9 +7,8 @@
 \title{dpseg : linear segmentation by dynamic programming}
 \usage{
 dpseg(x, y, maxl, jumps = FALSE, P = 0, minl = 3, S0 = 1,
-  type = "var", verb = 1, move, store.values = TRUE,
-  store.matrix = FALSE, add.lm = FALSE, recursion, backtrace, scoref,
-  ...)
+  type = "var", scoref, verb = 1, move, store.values = TRUE,
+  store.matrix = FALSE, add.lm = FALSE, recursion, backtrace, ...)
 }
 \arguments{
 \item{x}{x-values}
@@ -32,10 +31,12 @@ or enforcing joint segments (\code{FALSE, score(i,j)})}
 "variance of residuals", "cor" for Pearson correlation, or "r2" for
 r-squared; see the package \code{vignette("dpseg")} for details.}
 
+\item{scoref}{alternative scoring function}
+
 \item{verb}{print progress messages}
 
 \item{move}{logical indicating whether move is required in backtracing,
-obsolete: was different from \code{jumps} for \code{S[i]+score(i+1,j)}}
+required for the alternative recursion \code{S[i]+score(i+1,j)} (obsolete!)}
 
 \item{store.values}{store scoring values (linear regression results)}
 
@@ -51,8 +52,6 @@ scoring functions \code{scoref}}
 \item{backtrace}{internal function to be used for back-tracing, this is
 mostly for debugging and development, and may be required to test novel
 scoring functions \code{scoref} and/or \code{recursion}}
-
-\item{scoref}{alternative scoring function}
 
 \item{...}{further arguments to \code{recursion}}
 }
