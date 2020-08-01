@@ -285,7 +285,11 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     ## fix first segment in S[i-1] score(i,j)
     if ( move ) ends[1] <- ends[1]+1
     
-    ## 3) re-create original data (removed infinite/NA values)
+    ## 3) RE-CREATE ORIGINAL DATA (removed Inf/NA values)
+
+    ## TODO: generalize objects returned by recursion and backtrace
+    ## (assign classes "backtrace", "values") to allow generic
+    ## handling of removed NA/Inf values and passing of to backtrace function
 
     ## add back first x
     x <- x+x1
