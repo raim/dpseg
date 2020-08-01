@@ -113,15 +113,16 @@ where $\hat y_i$ is the linear model and $\bar y$ the mean of the
 original data, see section \@ref(appii) and equation \@ref(eq:r2) for
 details; in R: `summary(lm(y~x))$r.squared -1`.
 
-Subtracting 1 allows to use the default penalty of $P=0$. Using
-the Pearson correlation (square root of $R^2$) provides a slightly
-different scaling of the scoring function.
+Subtracting 1 allows to use the default penalty of $P=0$, such that
+$P<0$ yields more and shorter and $P>0$ less and longer
+segments. Using the Pearson correlation (square root of $R^2$)
+provides a slightly different scaling of the scoring function.
 
 However, $R^2$ depends on the slope (eq. \@ref(eq:r2)) and will score
 poorly for segments without slope (Fig. \@ref(fig:custom)).  The
 negative variance of the residuals $r_i$ between data and the
 regression line does not depend on the slope (eq. \@ref(eq:var)) and
-is for most cases a better choice:
+is for many cases a better choice:
 
 $$
 \begin{equation}
@@ -634,9 +635,10 @@ y <- log(oddata[,"A2"]) # note: exponential growth -> log(y) is linear
 # Incremental Linear Regression  {#appii}
 
 Summarized values such as the `mean` can not be calculated
-incrementally.  We are looking for method to calculate linear
-regression parameters incrementally, i.e., while looping through the
-data, for use in a dynamic programing recursion.
+incrementally, ie. while looping through the data $i=1,...,n$.  We are
+looking for a method to calculate linear regression parameters
+incrementally for an efficient implementation of the dynamic
+programing recursions (eq. \@ref(eq:recur) and \@ref(eq:recurl)).
 
 
 ## Least-Squares Method
@@ -645,7 +647,8 @@ Consider $n$ measured data pairs $\{(x_i,y_i), i=1,...,n\}$, with the
 dependent variable $y_i$ (eg. a measured value) and independent
 variable $x_i$ (eg. the time of measurement), for which we suspect a
 linear relation with intercept $\beta_0$ and slope $\beta_1$, and with
-added random measurement errors $r_i$, denoted the residuals:
+added random measurement errors, in regression analysis denoted the
+residuals $r_i$:
 
 \begin{align}
 y_i &= \beta_0 + \beta_1 x_i + r_i
@@ -676,7 +679,7 @@ real parameters, since we do not know how accurate our estimation will
 be. The real parameters $\beta_0$ and $\beta_1$ reflect the actual
 physical process that underlies the data we measured.
 
-To achieve the goal to minimize residuals, we get the partial
+To minimize the residuals, we get the partial
 derivatives and set them to 0.
 
 <!-- TODO: explain how b0 gets in there suddenly via minimum of deriv -->
@@ -905,7 +908,8 @@ R^2 = \frac{SQE}{SQT} = \frac{S_{xy}^2}{S_{xx}S_{yy}} = b_1 \frac{S_{xy}}{S_{yy}
 $$
 
 for which we can obtain all values incrementally *via* the expanded
-forms of the sum of squares (eq. \@ref(eq:sos)).
+forms of the sum of squares $S_{xy}$, $S_{xx}$ and $S_{xy}$ in
+equation \@ref(eq:sos).
 
 Notably, r-squared is also the squared version of the **Pearson
 correlation** $r$:
@@ -914,10 +918,10 @@ $$
 r = \sqrt{R^2} = \frac{S_{xy}}{\sqrt{S_{xx}S_{yy}}}\;,
 $$
 
-and both, r-squared (`type="r2"`) and Pearson
-correlation (`type="cor"`) can be used as optional scoring functions
-of `dpseg`, where -1 is subtracted to allow a meaningful default
-penalty parameter $P=0$ (eq. \@ref(eq:scorer2).
+and both, r-squared (`type="r2"`) and Pearson correlation
+(`type="cor"`) can be used as optional scoring functions of `dpseg`,
+where -1 is subtracted (eq. \@ref(eq:scorer2)) to allow a consistent
+default penalty parameter $P=0$.
 
 ### Variance of Residuals: $s_r^2$ {#var}
 
@@ -930,10 +934,10 @@ around a mean value $\bar y= b_0$. This can be seen in Figure
 ignored when using $R^2$ as scoring functions.
 
 The variance of the residuals is independent of the slope and is thus
-a better optimiziation criterium for piecewise linear segmentation:
+a better optimiziation criterium for such cases:
 
 $$
-s_r^2 = \frac{1}{n-1} \sum (r_i-\bar r)^2\;,
+s_r^2 = \frac{1}{n-1} \sum (r_i-\bar r)^2= \frac{1}{n-1} \sum r_i^2\;,
 $$
 
 where $\bar r=0$ which follows from the condition of the minimization
@@ -1023,8 +1027,8 @@ s_r^2 = \frac{1}{n-1} \sum r_i^2
 \end{equation}
 $$
 
-which allows incremental calculation from the expanded forms
-of the sum of squares (eq. \@ref(eq:sos)).
+which allows incremental calculation from the expanded forms of the
+sum of squares $S_{xy}$, $S_{xx}$ and $S_{xy}$ in equation \@ref(eq:sos).
 
 The negative $-s_r^2$ is used as the default scoring function
 (`type="var"`, eq. \@ref(eq:score)) of `dpseg`.
