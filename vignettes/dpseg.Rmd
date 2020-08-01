@@ -100,7 +100,8 @@ adjacent segments.
 
 Segmentation into linear segments can be achieved by using a
 goodness-of-fit measure. Linear models are often evaluated by the
-r-squared value $R^2$:
+r-squared value $R^2$, and we can use this directly as a scoring
+function:
 
 $$
 \begin{equation}
@@ -113,7 +114,7 @@ where $\hat y_i$ is the linear model and $\bar y$ the mean of the
 original data, see section \@ref(appii) and equation \@ref(eq:r2) for
 details; in R: `summary(lm(y~x))$r.squared -1`.
 
-Subtracting 1 allows to use the default penalty of $P=0$, such that
+Subtraction of 1 allows to use the default penalty of $P=0$, such that
 $P<0$ yields more and shorter and $P>0$ less and longer
 segments. Using the Pearson correlation (square root of $R^2$)
 provides a slightly different scaling of the scoring function.
