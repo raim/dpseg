@@ -114,10 +114,9 @@ where $\hat y_i$ is the linear model and $\bar y$ the mean of the
 original data, see section \@ref(appii) and equation \@ref(eq:r2) for
 details; in R: `summary(lm(y~x))$r.squared -1`.
 
-Subtraction of 1 allows to use the default penalty of $P=0$, such that
-$P<0$ yields more and shorter and $P>0$ less and longer
-segments. Using the Pearson correlation (square root of $R^2$)
-provides a slightly different scaling of the scoring function.
+Subtraction of 1 simply aligns different scoring functions in `dpseg`
+at $\text{score} \le 0$ and thereby allows the use of a consistent
+default penalty parameter of $P=0$.
 
 However, $R^2$ depends on the slope (eq. \@ref(eq:r2)) and will score
 poorly for segments without slope (Fig. \@ref(fig:custom)).  The
@@ -301,6 +300,7 @@ with the break-point penalty parameter $P$. This parameter can be
 directly used to tune segmentation. It can be chosen in the order of
 magnitude of the tolerated variances. A higher $P$ will allow higher
 variance of the individual segments and yield longer segments.
+
 
 To choose an optimal $P$ for a given application, the package offers
 two functions: `estimateP` and `scanP`.  `estimateP` makes use of the
