@@ -76,8 +76,8 @@ segment between points $i$ and $j$ is defined.
 The break-point penalty term $P$ sets bounds on segment lengths and
 should be chosen close to the optimal value of the scoring function
 (section \@ref(selectp)).  Higher $P$ will yield longer segments, and
-especially for non-monotonic data $P$ lower than
-the optimal value for the scoring function can work better.
+especially for non-monotonic data $P$ lower than the optimal value for
+the scoring function can work better.
 
 <!--If the scoring
 function would take values between 0 and 1, the jump penalty parameter
