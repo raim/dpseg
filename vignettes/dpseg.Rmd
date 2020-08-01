@@ -936,9 +936,46 @@ $$
 s_r^2 = \frac{1}{n-1} \sum (r_i-\bar r)^2\;,
 $$
 
-where $\bar r=0$ (TODO: proof).
+where $\bar r=0$ which follows from the condition of the minimization
+$\frac{\partial f}{\partial \beta_0} \vert_{b_0}=0$ of equation
+\@ref(eq:beta).
 
 <!-- TODO: proof $\bar r=0$ -->
+
+<!--$$ proof from:
+http://www.talkstats.com/threads/sum-of-the-residuals.16048/?p=45548&highlight=#post45548
+
+\(\sum e=\sum\left ( y-\hat{y} \right )=\sum \left ( y-\left ( \bar{y}+r\frac{s_{y}}{s_{x}}\left ( x-\bar{x} \right ) \right ) \right )\)
+
+\(=\sum y-\sum \bar{y}-r\frac{s_{y}}{s_{x}}\sum \left ( x-\bar{x} \right )=n\bar{y}-n\bar{y}=0\).
+$$
+-->
+
+<!-- proof from:
+https://math.stackexchange.com/questions/494181/why-the-sum-of-residuals-equals-0-when-we-do-a-sample-regression-by-ols
+
+Specify the regression model $$y_i = a +bx_i + u_i\,,\; i=1,...,n$$
+
+Then the OLS estimator $(\hat a, \hat b)$ minimizes the sum of squared
+residuals, i.e.
+
+$$(\hat a, \hat b) : \sum_{i=1}^n(y_i - \hat a - \hat bx_i)^2 = \min$$
+
+For the OLS estimator to be the argmin of the objective function, it
+must be the case as a necessary condition, that the first partial
+derivatives with respect to $a$ and $b$, evaluated at $(\hat a, \hat
+b)$ equal zero. For our result, we need only consider the partial
+w.r.t. $a$:
+
+$$\frac {\partial}{\partial a} \sum_{i=1}^n(y_i - a - bx_i)^2 \Big
+|_{(\hat a, \hat b)} = 0 \Rightarrow -2\sum_{i=1}^n(y_i - \hat a -
+\hat bx_i) = 0 $$
+
+But $y_i - \hat a - \hat bx_i = \hat u_i$, i.e. is equal to the
+residual, so we have that
+
+$$\sum_{i=1}^n(y_i - \hat a - \hat bx_i) = \sum_{i=1}^n\hat u_i = 0 $$
+-->
 
 Minimization of the "Sum of sQuares of the Residuals" ($SQR$) was the
 initial optimization criterium (eq. \@ref(eq:beta)):
