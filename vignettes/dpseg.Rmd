@@ -112,17 +112,17 @@ $$
 
 where $\hat y_i$ is the linear model and $\bar y$ the mean of the
 original data, see section \@ref(appii) and equation \@ref(eq:r2) for
-details; in R: `summary(lm(y~x))$r.squared -1`.
+details. <!--; in R: `summary(lm(y~x))$r.squared -1`.-->
 
 Subtraction of 1 simply aligns different scoring functions in `dpseg`
 at $\text{score} \le 0$ and thereby allows the use of a consistent
 default penalty parameter of $P=0$.
 
-However, $R^2$ depends on the slope (eq. \@ref(eq:r2)) and will score
-poorly for segments without slope (Fig. \@ref(fig:custom)).  The
-negative variance of the residuals $r_i$ between data and the
-regression line does not depend on the slope (eq. \@ref(eq:var)) and
-is for many cases a better choice  (`type="var"` in `dpseg`):
+$R^2$ depends on the slope (eq. \@ref(eq:r2)) and will score poorly
+for segments without slope (Fig. \@ref(fig:custom)).  The negative
+variance of the residuals $r_i$ between data and the regression line
+does not depend on the slope (eq. \@ref(eq:var)) and is for many cases
+a better choice
 
 $$
 \begin{equation}
@@ -131,7 +131,9 @@ $$
 \end{equation}
 $$
 
-in R: `-var(residuals(lm(y~x)))`.
+and this is the default  `type="var"` in `dpseg`:
+
+<!--in R: `-var(residuals(lm(y~x)))`.-->
 
 Notably, incremental calculation of the variances (section \@ref(appii)) allows
 for a computationally efficient implementation of the recursion
@@ -238,12 +240,16 @@ function.
 
 ## Basic
 
-The main function `dpseg` returns an object of class `dpseg`, a simple
-list (`S3` object) of the results, with the list item `segments` as
-the main result. This is a data frame that contains the start and end
-x-values of the segments, the start and end indices in the data vectors,
-and the linear regression coefficients for the segments (intercept,
-slope, r-squared, variance).
+The main function `dpseg` returns an object of class `dpseg` and
+results can be inspected by `print`, `plot` and `predict` methods.
+
+The result object is a simple list (`S3` object) of the results, with
+the list item `segments` as the main result. This is a data frame that
+contains the start and end x-values of the segments, the start and end
+indices in the data vectors, and the linear regression coefficients
+and goodness-of-fit measures for the segments (intercept, slope,
+r-squared, variance of residuals). 
+
 
 ```{r dpsegdemo, fig.cap="Segmentation of a growth curve (*E. coli* in M9 minimal medium) by `dpseg`. Vertical lines indicate segment starts (dashed red) and ends (solid black). The `predict` method returns the piecewise linear model (dashed yellow).\\label{fig:dpseg}"}
 library(dpseg)
@@ -280,7 +286,7 @@ This will plot each step of the algorithm and visualize the development
 of the scoring function. For this function to work, the option
 `store.matrix=TRUE` must be set in the call to `dpseg`.
 
-```{r movie, echo=FALSE, fig.cap="Animation of the progress of the algorithm through the data (gray circles and right y-axis). The black vertical line is the current position $j$, and the black circles are the values of the optimization criterium $s_{j,i} = S_{i-\\jump} + \\text{score}(i,j) - P$, for all $i<j$. The blue line was the $i_\\text{max}$ where the maximal value of the recursion $S_j=max s_{j,i}$ was found. The thin red line indicates $j-\\lmin$. Colors indicate the final segmentation after backtracing. \\label{fig:movie}"}
+```{r movie, echo=FALSE, fig.cap="Animation of the progress of the algorithm through the data (gray circles and right y-axis). The black vertical line is the current position $j$, and the black circles are the values of the scoring function $\\text{score}(i,j)$ for all $i<j$. The blue line was the $i_\\text{max}$ where the maximal value of the recursion $S_j$ was found. The thin red line indicates $j-\\lmin$. Colors indicate the final segmentation after backtracing. \\label{fig:movie}"}
 
 # NOTE: results pre-calculated with above command
 knitr::include_graphics(c("figures/movie.gif"))
