@@ -454,9 +454,10 @@ as input to `dpseg`, the recursion was ca. 25% faster. This allows to
 scan over parameters $P$, $\jump$, $\lmin$ and $\lmax$ more
 efficiently.
 
-The related package `RcppDynProg` function `piecewise_linear` was
-only slightly faster than incremental calculation in base R.
-
+The function `piecewise_linear` of the related package `RcppDynProg`
+[@Mount2019] (version 0.1.3, without weights) was only slightly faster
+than incremental calculation in base R and ca. 100x slower than the
+default implementation of `dpseg`.
 
 ```{r rcppdynprog, echo=FALSE, eval=FALSE}
 yp <- RcppDynProg::piecewise_linear(x=x,y=y)
@@ -530,7 +531,7 @@ Segmentation by dynamic programing:
 
 * Segmentation by dynamic programing [@Lemire2007] and more detailed arXive
   version in [@Lemire2006],
-* The `RcppDynProg` package follows a very similar approach as
+* The `RcppDynProg` package [@Mount2019] follows a very similar approach as
   `dpseg`, with more sophisticated linear regression but wihtout
   incremental calculation, thus only applicable for short time series:
   http://www.win-vector.com/blog/2018/12/introducing-rcppdynprog/ ,
