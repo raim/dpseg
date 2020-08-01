@@ -1,5 +1,5 @@
 ---
-title: "Piecewise Linear Segmentation by Dynamic Programing"
+title: "Piecewise Linear Segmentation by Dynamic Programming"
 author: "Rainer Machne, Peter F. Stadler"
 date: "`r format(Sys.time(), '%d %m %Y')`"
 output:
@@ -10,7 +10,7 @@ output:
         fig_caption: true
 bibliography: dpseg.bib
 vignette: >
-  %\VignetteIndexEntry{Piecewise Linear Segmentation by Dynamic Programing}
+  %\VignetteIndexEntry{Piecewise Linear Segmentation by Dynamic Programming}
   %\VignetteEngine{knitr::rmarkdown}
   \usepackage[utf8]{inputenc}
 ---
@@ -41,7 +41,7 @@ $$
 $$
 
 The R package `dpseg` performs piecewise linear segmentation of
-2-dimensional data by a dynamic programing algorithm. It was developed
+2-dimensional data by a dynamic programming algorithm. It was developed
 for time series data, dissection of bacterial growth phases, and for
 genome-wide read-count data from next generation sequencing.
 
@@ -50,10 +50,10 @@ results.  Parameter scanning routines (`estimateP`, `scanP`) help to
 evaluate the best choice of parameters for a given problem.
 
 The package and its documentation are also intended to serve as a
-tutorial on the concepts of linear regression, dynamic programing and
+tutorial on the concepts of linear regression, dynamic programming and
 the segmentation problem. The `movie` function animates the progress
 of the algorithm through the data. Generic implementations of dynamic
-programing routines allow to test alternative segmentation criteria.
+programming routines allow to test alternative segmentation criteria.
 
 
 # Theory {#theory}
@@ -62,7 +62,7 @@ programing routines allow to test alternative segmentation criteria.
 
 The problem is to find break-points in 2-dimensional ordered data
 $\{(x_i,y_i), i=1,...,n\}$, eg., a time series.  This can be
-formulated as a dynamic programing recursion:
+formulated as a dynamic programming recursion:
 
 $$
 \begin{equation}
@@ -274,7 +274,7 @@ lines(predict(segs),lty=2, lwd=3, col="yellow")
 For both, educational purposes or detailed evaluation of novel scoring
 functions (section \@ref(generic)) or parameters,
 the `movie` function allows to visualize the performance of the
-dynamic programing as it progresses through the data:
+dynamic programming as it progresses through the data:
 
 ```{r, eval=FALSE}
 # use options frames, and res to control file size
@@ -527,9 +527,9 @@ if (!redolong) {
 # Related Packages and Algorithms
 
 
-Segmentation by dynamic programing:
+Segmentation by dynamic programming:
 
-* Segmentation by dynamic programing [@Lemire2007] and more detailed arXive
+* Segmentation by dynamic programming [@Lemire2007] and more detailed arXive
   version in [@Lemire2006],
 * The `RcppDynProg` package [@Mount2019] follows a very similar approach as
   `dpseg`, with more sophisticated linear regression but wihtout
@@ -548,7 +548,7 @@ Piecewise linear segmentation by alternative approaches:
 
 
 
-# Dynamic Programing in base R {#appi}
+# Dynamic Programming in base R {#appi}
 
 The implementation of the recursion \@ref(eq:recurl),
 the scoring function  \@ref(eq:score) and the `backtrace` is
@@ -647,7 +647,7 @@ Summarized values such as the `mean` can not be calculated
 incrementally, ie. while looping through the data $i=1,...,n$.  We are
 looking for a method to calculate linear regression parameters
 incrementally for an efficient implementation of the dynamic
-programing recursions (eq. \@ref(eq:recur) and \@ref(eq:recurl)).
+programming recursions (eq. \@ref(eq:recur) and \@ref(eq:recurl)).
 
 
 ## Least-Squares Method
