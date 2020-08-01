@@ -98,31 +98,39 @@ adjacent segments.
 
 ## Scoring Functions
 
-Segmentation into linear segments can be achieved by using a goodness-of-fit
-measure. Linear models are often evaluated by the r-squared value $R^2$:
+Segmentation into linear segments can be achieved by using a
+goodness-of-fit measure. Linear models are often evaluated by the
+r-squared value $R^2$:
 
 $$
 \begin{equation}
-\text{score}(i,j)=  \frac{\Cov(x,y)^2}{\Var(y) \Var(x)} -1\;.
+\text{score}(i,j)= \frac{\sum (\hat y_i - \bar y)^2}{\sum (y_i - \bar y)^2}-1\;,
 (\#eq:scorer2)
 \end{equation}
 $$
+
+where $\hat y_i$ is the linear model and $\bar y$ the mean of the
+original data, see section \@ref(appii) and equation \@ref(eq:r2) for
+details; in R: `summary(lm(y~x))$r.squared -1`.
 
 Subtracting 1 allows to use the default penalty of $P=0$. Using
 the Pearson correlation (square root of $R^2$) provides a slightly
 different scaling of the scoring function.
 
-However, $R^2$ depends on the slope (section \@ref(appii)) and will
-score poorly for segments without slope (Fig. \@ref(fig:custom)).
-The negative variance of the residuals between data and the regression
-line does not depend on the slopes and is for most cases a better choice:
+However, $R^2$ depends on the slope (eq. \@ref(eq:r2)) and will score
+poorly for segments without slope (Fig. \@ref(fig:custom)).  The
+negative variance of the residuals $r_i$ between data and the
+regression line does not depend on the slope (eq. \@ref(eq:var)) and
+is for most cases a better choice:
 
 $$
 \begin{equation}
-\text{score}(i,j)= - \left(\Var(y) - \frac{\Cov(x,y)^2}{\Var(x)}\right)\;.
+\text{score}(i,j)= - \frac{1}{n-1} \sum r_i^2\;,
 (\#eq:score)
 \end{equation}
 $$
+
+in R: `-var(residuals(lm(y~x)))`.
 
 Notably, incremental calculation of the variances (section \@ref(appii)) allows
 for a computationally efficient implementation of the recursion
@@ -751,9 +759,12 @@ S_{xy} \def & \sum(y_i - \bar y)(x_i - \bar x) &=& \sum y_i x_i - \frac{1}{n} \s
 \end{align}
 $$
 
-Their expanded forms consist of additions of simple sums of the
-data, and will thus allow to calculate the "sum of squares"
-incrementally. An important caveat is that the expanded forms
+Their expanded forms consist of additions of simple sums of the data,
+and will thus allow to calculate the sum of squares incrementally by
+adding up the sum expressions $\sum x_i^2$, $\sum x_i$, $\sum y_i^2$,
+$\sum y_i$, and $\sum x_i y_i$.
+
+An important caveat is that the expanded forms
 can become 0 for large $\bar x^2$, known as "catastropic cancellation".
 
 
@@ -834,7 +845,7 @@ the standard deviation is the measure of choice, while standard error
 is an estimate of the precision of a measurement device, eg. chemical
 or optical probes.
 
-## Scoring Functions
+## Incremental Calculation of Scoring Functions
 
 Let's keep these definitions in mind but return to linear
 regression. The aim was to obtain expressions that we can calculate
@@ -842,7 +853,7 @@ incrementally. We have found a regression line that minimizes the sum
 of squares of the residuals, the distance of actual measured values
 $y$ from the regression line $\hat y_i$.
 
-### Coefficient of Determination: $R^2$
+### Coefficient of Determination: $R^2$ {#r2}
 
 To judge how well the regression line describes our data we can define
 a new term that quantifies the fraction of the spread of the data that
@@ -863,7 +874,7 @@ the total spread of the data around its mean:
 SQT \def  \sum (y_i - \bar y)^2 = S_{yy}\;.
 \end{equation}
 
-
+ 
 Their ratio is the fraction of the total data spread that we can
 explain by our regression line, oftend denoted **r-squared**:
 
@@ -871,11 +882,9 @@ $$
 R^2 \def  \frac{SQE}{SQT}\;,
 $$
 
-which reaches $R^2\rightarrow 1$ for a perfect fit.
-
-Note, that we have already introduced $SQT$ as $S_{yy}$ in equation
-\@ref(eq:sos). To calculate $SQE$ we replace the defining terms by our
-regression results:
+which reaches $R^2\rightarrow 1$ for a perfect fit.  We have already
+introduced $SQT$ as $S_{yy}$ in equation \@ref(eq:sos). To calculate
+$SQE$ we replace the defining terms by our regression results:
 
 $$
 \begin{align}
@@ -886,14 +895,17 @@ SQE = \sum (\hat y_i - \bar y)^2 &= \sum(b_0 + b_1 x_i - (b_0 + b_1 \bar x))^2\\
 \end{align}
 $$
 
-and get
+and get:
 
 $$
 \begin{equation}
-R^2 = \frac{SQE}{SQT} = \frac{S_{xy}^2}{S_{xx}S_{yy}} = b_1 \frac{S_{xy}}{S_{yy}} = \frac{\Cov(x,y)}{\Var(x)}\cdot\frac{\Cov(x,y)}{\Var(y)}\;.
+R^2 = \frac{SQE}{SQT} = \frac{S_{xy}^2}{S_{xx}S_{yy}} = b_1 \frac{S_{xy}}{S_{yy}} = \frac{\Cov(x,y)}{\Var(x)}\cdot\frac{\Cov(x,y)}{\Var(y)}\;,
 (\#eq:r2)
 \end{equation}
 $$
+
+for which we can obtain all values incrementally *via* the expanded
+forms of the sum of squares (eq. \@ref(eq:sos)).
 
 Notably, r-squared is also the squared version of the **Pearson
 correlation** $r$:
@@ -902,43 +914,41 @@ $$
 r = \sqrt{R^2} = \frac{S_{xy}}{\sqrt{S_{xx}S_{yy}}}\;,
 $$
 
-and we can obtain all values incrementally by simply adding up the sum
-expressions $\sum x_i^2$, $\sum x_i$, $\sum y_i^2$, $\sum y_i$, and
-$\sum x_i y_i$, and using the expanded forms of the sum of squares in
-equation \@ref(eq:sos).
-
-Both, r-squared (`type="r2"`, eq. \@ref(eq:scorer2)) and Pearson
+and both, r-squared (`type="r2"`) and Pearson
 correlation (`type="cor"`) can be used as optional scoring functions
-of `dpseg`.
+of `dpseg`, where -1 is subtracted to allow a meaningful default
+penalty parameter $P=0$ (eq. \@ref(eq:scorer2).
 
-### Variance of Residuals: $s_r^2$
+### Variance of Residuals: $s_r^2$ {#var}
 
 The r-squared value reflects a direct linear dependance of $y$ on $x$
 values, and depends on the slope $b_1\ne0$. When segmenting a curve
 into linear parts, the $R^2$-based goodness-of-fit measure ignores
 regions without change in $y$ at $b_1\approx 0$, where data spreads
 around a mean value $\bar y= b_0$. This can be seen in Figure
-\@ref(fig:custom) where a short segment of the data is ignored when
-using $R^2$ as scoring functions.
+\@ref(fig:custom) where a short "horizontal" segment of the data is
+ignored when using $R^2$ as scoring functions.
 
 The variance of the residuals is independent of the slope and is thus
 a better optimiziation criterium for piecewise linear segmentation:
 
 $$
-s_r^2 = \frac{1}{n-1} \sum (r_i-\bar r)^2\;.
+s_r^2 = \frac{1}{n-1} \sum (r_i-\bar r)^2\;,
 $$
+
+where $\bar r=0$ (TODO: proof).
 
 <!-- TODO: proof $\bar r=0$ -->
 
-Minimization of the "Sum of sQuares of the Residuals" ($SQR$) was our
+Minimization of the "Sum of sQuares of the Residuals" ($SQR$) was the
 initial optimization criterium (eq. \@ref(eq:beta)):
 
 $$
-SQR \def  \sum r_i^2 = \sum(y_i- \hat y_i).
+SQR \def  \sum r_i^2 = \sum(y_i- \hat y_i)\;, 
 $$
 
-To obtain an expression for easy calculation we partition the residual sum of 
-squares (*Quadratsummenzerlegung*):
+and an expression for incremental calculation is obtained by
+partitioning the residual sum of squares (*Quadratsummenzerlegung*):
 
 $$
 \begin{align}
@@ -960,20 +970,28 @@ in the un-explained residuals. We can obtain the latter as:
 
 $$
 \begin{align}
-\sum r_i^2 &= SQT - SQE = S_{yy} - \frac{S_{xy}^2}{S_{xx}}\;,
+\sum r_i^2 &= \sum(y_i- \bar y_i) - \sum(\hat y_i - \bar y)^2  = SQT - SQE\;,
 \end{align}
 $$
 
-and incrementally calculate the variance of the residuals as:
+<!-- SQT - SQE = S_{yy} - \frac{S_{xy}^2}{S_{xx}}\;,-->
+
+
+and the variance of the residuals as:
 
 $$
 \begin{equation}
-s_r^2 = \frac{1}{n-1}\left(S_{yy} - \frac{S_{xy}^2}{S_{xx}}\right)\,.
+s_r^2 = \frac{1}{n-1} \sum r_i^2
+= \frac{1}{n-1}\left(S_{yy} - \frac{S_{xy}^2}{S_{xx}}\right)
+= \Var(y) - \frac{\Cov(x,y)^2}{\Var(x)}\,,
 (\#eq:var)
 \end{equation}
 $$
 
-And this is used as the default scoring function (`type="var"`,
-eq. \@ref(eq:score)) of `dpseg`.
+which allows incremental calculation from the expanded forms
+of the sum of squares (eq. \@ref(eq:sos)).
+
+The negative $-s_r^2$ is used as the default scoring function
+(`type="var"`, eq. \@ref(eq:score)) of `dpseg`.
 
 # References
