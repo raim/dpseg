@@ -87,21 +87,21 @@ basic installation (\code{stats}, \code{graphics}, \code{grDevices}).
 
 ## calculate linear segments in semi-log bacterial growth data
 ## NOTE: library loads bacterial growth curve data as data.frame oddata
-Sj <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, verb=1)
+segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, verb=1)
 
 ## inspect resulting segments
-print(Sj)
+print(segs)
 
 ## plot results
-plot(Sj, delog=TRUE, log="y")
+plot(segs, delog=TRUE, log="y")
 
 ## predict method
-plot(predict(Sj), type="l")
+plot(predict(segs), type="l")
 
 ## view the algorithm in action, use file.name to save as <file.name>.mpeg
 ## requires that dpseg had been run with store.matrix=TRUE
-Sj <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, store.matrix=TRUE)
-movie(Sj, delay=0)
+segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, store.matrix=TRUE)
+movie(segs, delay=0)
  
 }
 \author{

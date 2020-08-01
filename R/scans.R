@@ -1,0 +1,107 @@
+### EXPERIMENTAL: parameter estimation and scans
+
+## estimate good range for P, when using variance of residuals,
+## NOTE: takeing 1/100 of this worked for OD4 data from 20200629_topA
+#' Estimate a good value for penalty P
+#'
+#' P should be in the range of expected variances. To find a good
+#' initial estimate for P, the data is smoothed by \code{\link{smooth.spline}}
+#' and the variance of residuals reported.
+#' @param x x-values
+#' @param y y-values
+#' @param plot plot the \code{\link{smooth.spline}}
+#' @param ... parameters for \code{\link{smooth.spline}}
+#' @export
+estimateP <- function(x, y, plot=FALSE, ...) {
+    rm <- is.na(y)|is.infinite(y)
+    x <- x[!rm]
+    y <- y[!rm]
+    ys <- smooth.spline(x,y, ...)$y
+    if ( plot ) {
+        plot(x, y, cex=1, pch=19, col="#00000099")
+        lines(x, ys, col="red", lwd=1.5)
+    }
+    var(ys -y)
+}
+
+#' Scan over different penalty \code{P} values
+#'
+#' This runs \code{\link{dpseg}} for different values of the penalty
+#' parameter \code{P} and returns a matrix with two columns, the used
+#' \code{P} values and the resulting number of segments and
+#' (optionally) the median of segment variance of residuals.
+#' @param x x-values
+#' @param y y-values
+#' @param P vector of penalties P to scan
+#' @param var add the median of the variances of residuals of all
+#'     segments to output (save time by \code{var=FALSE})
+#' @param use.matrix use the stored scoring function matrix for more
+#'     efficient scan; set this to \code{FALSE} if you run into memory
+#'     problems
+#' @param plot plot results
+#' @param verb print progress messages
+#' @param ... parameters for \code{\link{dpseg}} (except \code{P})
+#'@export
+scanP <- function(x, y, P, var=TRUE,
+                  use.matrix=TRUE, plot=TRUE, verb=TRUE, ...) {
+
+    ps <- P
+    nsg <- rep(NA, length(ps))
+
+    if ( var )
+        vars <- nsg
+    
+    if ( verb )
+        cat(paste("running dpseg", length(ps), "times: "))
+    
+    ## if enough memory is available, we can run this
+    ## more efficiently by storing the scoring matrix
+    if ( use.matrix ) {
+        ## run once with store-matrix
+        dp <- dpseg(x=x, y=y, P=ps[1], store.matrix=TRUE, verb=0, ...)
+
+        if ( verb ) cat(".")
+
+        nsg[1] <- nrow(dp$segments)
+        if ( var )
+            vars[1] <- median(dp$segments$var)
+        
+        ## and rerun using pre-calculated matrix
+        for ( i in 2:length(ps) ) {
+            dpi <- dpseg(y=dp$SCR, P=ps[i], store.matrix=FALSE, verb=0, ...)
+            nsg[i] <- nrow(dpi$segments)
+            if ( var ) {
+                dpi <- addLm(dpi, x=x, y=y)
+                vars[i] <-  median(dpi$segments$var.lm)
+            }
+            if ( verb ) cat(".")
+        }
+    } else {
+        for ( i in 1:length(ps) ) {
+            dpi <- dpseg(x=x, y=y, P=ps[i],
+                         store.matrix=FALSE, verb=0, ...)
+            nsg[i] <- nrow(dpi$segments)
+            if ( var )
+                vars[i] <-  median(dpi$segments$var)
+            if ( verb ) cat(".")
+        }
+    }
+    if ( verb ) cat("\n")
+    res <- cbind(P=ps,"number of segments"=nsg)
+    if ( var )
+        res <- cbind(res, "median of variances"=vars)
+    if ( plot ) {
+        plot(res, type="l")
+        points(res, pch=19, cex=.5)
+        if ( var ) {
+            par(new=TRUE)
+            plot(res[,1],res[,3], type="l", col=2,axes=FALSE,xlab=NA,ylab=NA)
+            points(res[,1], res[,3], col=2, pch=19, cex=.5)
+            axis(4,col=2,col.axis=2)
+            mtext("median of variances", 4, par("mgp")[1], col=2)
+        }
+            
+    }
+    invisible(res)
+}
+
