@@ -101,7 +101,7 @@ adjacent segments.
 Segmentation into linear segments can be achieved by using a
 goodness-of-fit measure. Linear models are often evaluated by the
 r-squared value $R^2$, and we can use this directly as a scoring
-function:
+function (`type="r2"` in `dpseg`):
 
 $$
 \begin{equation}
@@ -122,7 +122,7 @@ However, $R^2$ depends on the slope (eq. \@ref(eq:r2)) and will score
 poorly for segments without slope (Fig. \@ref(fig:custom)).  The
 negative variance of the residuals $r_i$ between data and the
 regression line does not depend on the slope (eq. \@ref(eq:var)) and
-is for many cases a better choice:
+is for many cases a better choice  (`type="var"` in `dpseg`):
 
 $$
 \begin{equation}
@@ -248,6 +248,7 @@ slope, r-squared, variance).
 ```{r dpsegdemo, fig.cap="Segmentation of a growth curve (*E. coli* in M9 minimal medium) by `dpseg`. Vertical lines indicate segment starts (dashed red) and ends (solid black). The `predict` method returns the piecewise linear model (dashed yellow).\\label{fig:dpseg}"}
 library(dpseg)
 
+type <- "var"  # use the (default) scoring, -var(residuals(lm(y~x)))
 jumps <- FALSE # allow discrete jumps between segments?
 P <- 1e-4      # break-point penalty, use higher P for longer segments
 
@@ -256,7 +257,7 @@ x <- oddata$Time[-(1:2)]
 y <- log(oddata[,"A2"])[-(1:2)] # note: exponential growth -> log(y) is linear
 
 # NOTE: the scoring function results are stored as a matrix for re-use below
-segs <- dpseg(x=x, y=y, jumps=jumps, P=P, store.matrix=TRUE)
+segs <- dpseg(x=x, y=y, jumps=jumps, P=P, type=type, store.matrix=TRUE)
 print(segs)
 plot(segs)
 lines(predict(segs),lty=2, lwd=3, col="yellow")
