@@ -243,12 +243,12 @@ function.
 The main function `dpseg` returns an object of class `dpseg` and
 results can be inspected by `print`, `plot` and `predict` methods.
 
-The result object is a simple list (`S3` object) of the results, with
-the list item `segments` as the main result. This is a data frame that
-contains the start and end x-values of the segments, the start and end
-indices in the data vectors, and the linear regression coefficients
-and goodness-of-fit measures for the segments (intercept, slope,
-r-squared, variance of residuals). 
+The result object is a simple list (`S3` object) with the list item
+`segments` as the main result: a table (data frame) that lists the
+start and end x-values of the segments, the start and end indices in
+the data vectors, the linear regression coefficients and
+goodness-of-fit measures for the segments (intercept, slope,
+r-squared, variance of residuals).
 
 
 ```{r dpsegdemo, fig.cap="Segmentation of a growth curve (*E. coli* in M9 minimal medium) by `dpseg`. Vertical lines indicate segment starts (dashed red) and ends (solid black). The `predict` method returns the piecewise linear model (dashed yellow).\\label{fig:dpseg}"}
