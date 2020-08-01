@@ -712,11 +712,11 @@ movie <- function(dpseg, fix.ylim=TRUE, frames, delay=0.1, repeat.last=5,
             plot(x,SCR[,j], ylim=ylim, ylab=ylab, xlab=NA, axes=FALSE)
             axis(2)
         } 
-        abline(v=x[j],lwd=3)
-        abline(v=x[j-minl],col=2)
-        abline(v=x[imax[j]],col=4,lwd=3)
-        arrows(x0=x[imax[j]], x1=x[j],
-               y0=ylim[1], lwd=2)
+        abline(v=x[j],lwd=3) # current position
+        lcut <- j-c(maxl,minl) # minl/maxl cutoffs
+        abline(v=x[lcut[lcut>0]],col=2)
+        abline(v=x[imax[j]],col=4,lwd=3) # imax
+        arrows(x0=x[imax[j]], x1=x[j], y0=ylim[1], lwd=2) # current segment
         par(new=TRUE)
         ## plot original data
         plot(x,y,axes=FALSE,col="gray",ylab=NA,xlab=NA)
