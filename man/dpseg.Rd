@@ -62,7 +62,7 @@ fitscore: -variance of residuals of a linear regression from i+1 to j, and
 P: a jump penality that implicitly regulates length.
 
 \code{dpseg} will split a curve into linear segments by a straight
-forward dynamic programing recursion: \deqn{S_j = max (S_{i-jumps}
+forward dynamic programming recursion: \deqn{S_j = max (S_{i-jumps}
 + score(i,j) - P)}{S[j] = max(S[i-jumps] + score(i,j) -P)}.  where
 the fitscore is, a measure of the goodnes of the fit of a linear
 regression \code{y~x} from data points i to j, \code{P} is a
