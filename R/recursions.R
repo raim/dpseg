@@ -5,10 +5,10 @@
 get_scoreij <- function(type) 
     get(paste0("scoreij","_",type), mode="function")
 scoreij_var <- function(i,j,x,y,...) -var(residuals(lm(y[i:j]~x[i:j], ...)))
-scoreij_cor <- function(i,j,x,y,...) cor(y[i:j], x[i:j], ...)
-scoreij_r2 <- function(i,j,x,y,...) summary(lm(y[i:j]~x[i:j], ...))$r.squared
+scoreij_cor <- function(i,j,x,y,...) cor(y[i:j], x[i:j], ...)-1
+scoreij_r2 <- function(i,j,x,y,...) summary(lm(y[i:j]~x[i:j], ...))$r.squared-1
 scoreij_r2adj <- function(i,j,x,y,...)
-    summary(lm(y[i:j]~x[i:j],...))$adj.r.squared
+    summary(lm(y[i:j]~x[i:j],...))$adj.r.squared-1
 ## pre-calculated matrix - used as "y"
 scoreij_matrix <- function(i,j,x,y,...) y[i,j]
 
@@ -237,12 +237,13 @@ recursion_linreg <- function(x, y, maxl, jumps=0, P=0, minl=3, S0=1,
 
 ### NOTE: outdated first version, kept for demonstration purposes
 ## for recursion_old S[i] + score[i+jumps][j]
+
 get_scorexy <- function(type) 
     get(paste0("scorexy","_",type), mode="function")
 scorexy_var <- function(x, y, ...) -var(residuals(lm(y~x, ...)))
-scorexy_cor <- function(x, y, ...) cor(y, x, ...)
-scorexy_r2 <- function(x, y, ...) summary(lm(y~x, ...))$r.squared
-scorexy_r2adj <- function(x, y, ...) summary(lm(y~x,...))$adj.r.squared
+scorexy_cor <- function(x, y, ...) cor(y, x, ...)-1
+scorexy_r2 <- function(x, y, ...) summary(lm(y~x, ...))$r.squared-1
+scorexy_r2adj <- function(x, y, ...) summary(lm(y~x,...))$adj.r.squared-1
 
 ## NOTE: S0 has no effect, kept for consistency
 ## S[i] + score(i+jumps,j) 
