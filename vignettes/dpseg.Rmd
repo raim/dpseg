@@ -131,7 +131,7 @@ $$
 \end{equation}
 $$
 
-and this is the default  `type="var"` in `dpseg`:
+and this is the default  `type="var"` in `dpseg`.
 
 <!--in R: `-var(residuals(lm(y~x)))`.-->
 
