@@ -534,7 +534,8 @@ Segmentation by dynamic programming:
 * The `RcppDynProg` package [@Mount2019] follows a very similar approach to
   `dpseg`, see http://www.win-vector.com/blog/2018/12/introducing-rcppdynprog/ ,
 * Similarity-based segmentation of multi-dimensional signal by dynamic
-  programming [@Machne2017]
+  programming [@Machne2017] is implemented for RNA-seq timeseries analysis
+  in the R package https://cran.r-project.org/package=segmenTier.
 
 Piecewise linear segmentation by alternative approaches:
 
@@ -542,7 +543,7 @@ Piecewise linear segmentation by alternative approaches:
   number of break-points must be specified [@Muggeo2003]; implemented in
   R package `segmented` uses a Boolean restarting method [@Muggeo2008],
 * Bayesian piecewise growth mixture models with pre-defined number of
-  segments in R package `BayesPGGM` [@Lock2018],
+  segments in R package `BayesPGGM` [@Lock2018].
 
 
 
