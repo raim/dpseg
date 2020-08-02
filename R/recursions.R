@@ -30,7 +30,7 @@ recursion_generic <- function(x, y, maxl, jumps=0, P=0, minl=3, S0=1,
                               scoref, ...) {
 
     ## use pre-calculated scoring matrix
-    if ( class(y)=="matrix" ) {
+    if ( "matrix" %in% class(y) ) {
         type <- "matrix"
         scoref <- scoreij_matrix
         x <- seq_len(nrow(y))

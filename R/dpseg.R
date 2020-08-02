@@ -181,7 +181,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
 
     ## pre-calculated matrix for generic recursion
     ## TODO: instead introduce proper class for scoring function matrix 
-    if ( class(y)=="matrix" ) { 
+    if ( "matrix" %in% class(y) ) { 
         
         if ( verb>0 )
             cat(paste("setup use with pre-calculated scoring matrix\n"))
@@ -201,7 +201,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
 
     ## x-y data
     ## rm NA and infinite values (may appear due to frequent log(y) input
-    if ( class(y)!="matrix" ) {
+    if ( !"matrix" %in% class(y) ) {
         if ( missing(x) ) x <- seq_along(y) # TODO: efficient equispaced algo
         x.orig <- x
         y.orig <- y
@@ -394,7 +394,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     Sj[["segments"]] <- segs
 
     ## add original data, parameters and segment fits
-    if ( class(y)=="matrix" ) Sj[["xy"]] <- list(x=x, y=y)
+    if ( "matrix" %in% class(y) ) Sj[["xy"]] <- list(x=x, y=y)
     else  Sj[["xy"]] <- grDevices::xy.coords(x=x, y=y)
     Sj[["removed"]] <- which(rm)
     parms <- data.frame(type=type, minl=minl, maxl=maxl,
@@ -422,7 +422,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
 #'@export
 addLm <- function(dpseg,x,y) {
     
-    if ( class(dpseg)=="dpseg" )
+    if ( "dpseg" %in% class(dpseg) )
         segments <- dpseg$segments
     else segments  <- dpseg
 
@@ -438,7 +438,7 @@ addLm <- function(dpseg,x,y) {
     ## add slopes/intercepts/etc.
     fits <- fitseg(x,y,segments)
     segments <- slopes(x,y,segments,fits)
-    if ( class(dpseg)=="dpseg" ) dpseg$segments <- segments
+    if ( "dpseg" %in% class(dpseg) ) dpseg$segments <- segments
     else dpseg <- segments
     dpseg
 }
@@ -601,7 +601,7 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
     segs <- x$segments
     xy <- x$xy
 
-    if ( class(xy$y)!="numeric" ) {
+    if ( !"numeric" %in% class(xy$y) ) {
         stop("The results do not contain the original data and can not",
              " be plotted. Use `addLm(dpseg, x=x, y=y)` to add the original",
              " data and linear regression coefficients.")
@@ -625,8 +625,9 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
     plot(xy, col=cols, main=main, ...)
     
     ## print predict result as lines
+    ## TODO: when is the test required? for generic runs w/o add.lm?
     test <- try(pr <- predict.dpseg(x), silent=TRUE)
-    if ( class(test)!="try-error" ) {
+    if ( !"try-error" %in% class(test) ) {
         if ( delog ) pr$y <- exp(pr$y)
         lines(pr)
     } else warning(test[1])
