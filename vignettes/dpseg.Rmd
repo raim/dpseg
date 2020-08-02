@@ -269,7 +269,7 @@ plot(segs)
 lines(predict(segs),lty=2, lwd=3, col="yellow")
 ```
 
-### Explorative & Educational Movies
+### Exploratory & Educational Movies
 
 For both, educational purposes or detailed evaluation of novel scoring
 functions (section \@ref(generic)) or parameters,
@@ -421,7 +421,7 @@ segn <- dpseg(x=x, y=y, jumps=jumps, P=.99, scoref=score_rsq,
 plot(segn) 
 ```
 
-```{r custom, echo=FALSE, fig.cap="Note, that as above a meaningful penality term $P$ should be close to the optimal value of the scoring function, here $R^2=1$."}
+```{r custom, echo=FALSE, fig.cap="Note, that as above a meaningful penalty term $P$ should be close to the optimal value of the scoring function, here $R^2=1$."}
 
 # NOTE: since running custom scoring functions takes long,
 # the results were pre-calculated for the vignette
@@ -532,8 +532,7 @@ Segmentation by dynamic programming:
 * Segmentation by dynamic programming [@Lemire2007] and more detailed arXive
   version in [@Lemire2006],
 * The `RcppDynProg` package [@Mount2019] follows a very similar approach as
-  `dpseg`, with more sophisticated linear regression but wihtout
-  incremental calculation, thus only applicable for short time series:
+  `dpseg` but only applicable for short time series:
   http://www.win-vector.com/blog/2018/12/introducing-rcppdynprog/ ,
 * Similarity-based segmentation of multi-dimensional signal by dynamic
   programming [@Machne2017]
@@ -552,7 +551,7 @@ Piecewise linear segmentation by alternative approaches:
 
 The implementation of the recursion \@ref(eq:recurl),
 the scoring function  \@ref(eq:score) and the `backtrace` is
-straightfoward:
+straightforward:
 
 ```{r, eval=TRUE, echo=TRUE}
 ## RECURSION
@@ -777,7 +776,7 @@ adding up the sum expressions $\sum x_i^2$, $\sum x_i$, $\sum y_i^2$,
 $\sum y_i$, and $\sum x_i y_i$.
 
 An important caveat is that the expanded forms
-can become 0 for large $\bar x^2$, known as "catastropic cancellation".
+can become 0 for large $\bar x^2$, known as "catastrophic cancellation".
 
 
 ## Useful Definitions
@@ -819,7 +818,7 @@ $$
 Going back to our residual error minimization in equation
 \@ref(eq:emin), we see that the slope of our regression line is given
 by the ratio of the data co-variance over the variance of the $x$
-data, and the normalization terms are cancelled out:
+data, and the normalization terms are canceled out:
 
 $$
 b_1 = \frac{\Cov(x,y)}{\Var(x)}\;.
@@ -837,7 +836,7 @@ $$
 s = \sqrt{s^2} \;.
 $$
 
-The standard deviation is a very useful measure in conjuction with the
+The standard deviation is a very useful measure in conjunction with the
 mean, if we a are interested how wide the population data are spread
 around a mean, consider eg.  body height distributions. Ie. if the
 thing we measure actually varies.
@@ -872,7 +871,7 @@ a new term that quantifies the fraction of the spread of the data that
 can be explained by the regression line. Again "sum of squares"
 measures are used. The "Sum of sQuares Explained" ($SQE$) describes
 the spread of our prognosed data $\hat y_i$ around the mean of the
-orignal data $\bar y$:
+original data $\bar y$:
 
 
 \begin{equation}
@@ -888,7 +887,7 @@ SQT \def  \sum (y_i - \bar y)^2 = S_{yy}\;.
 
  
 Their ratio is the fraction of the total data spread that we can
-explain by our regression line, oftend denoted **r-squared**:
+explain by our regression line, often denoted **r-squared**:
 
 $$
 R^2 \def  \frac{SQE}{SQT}\;,
@@ -934,7 +933,7 @@ default penalty parameter $P=0$.
 
 ### Variance of Residuals: $s_r^2$ {#var}
 
-The r-squared value reflects a direct linear dependance of $y$ on $x$
+The r-squared value reflects a direct linear dependence of $y$ on $x$
 values, and depends on the slope $b_1\ne0$. When segmenting a curve
 into linear parts, the $R^2$-based goodness-of-fit measure ignores
 regions without change in $y$ at $b_1\approx 0$, where data spreads
@@ -943,7 +942,7 @@ around a mean value $\bar y= b_0$. This can be seen in Figure
 ignored when using $R^2$ as scoring functions.
 
 The variance of the residuals is independent of the slope and is thus
-a better optimiziation criterium for such cases:
+a better optimization criterium for such cases:
 
 $$
 s_r^2 = \frac{1}{n-1} \sum (r_i-\bar r)^2= \frac{1}{n-1} \sum r_i^2\;,
