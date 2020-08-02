@@ -67,17 +67,18 @@ scanP <- function(x, y, P, var=TRUE,
             vars[1] <- median(dp$segments$var)
         
         ## and rerun using pre-calculated matrix
-        for ( i in 2:length(ps) ) {
-            dpi <- dpseg(y=dp$SCR, P=ps[i], store.matrix=FALSE, verb=0, ...)
-            nsg[i] <- nrow(dpi$segments)
-            if ( var ) {
-                dpi <- addLm(dpi, x=x, y=y)
-                vars[i] <-  median(dpi$segments$var.lm)
+        if ( length(ps)>1 )
+            for ( i in 2:length(ps) ) {
+                dpi <- dpseg(y=dp$SCR, P=ps[i], store.matrix=FALSE, verb=0, ...)
+                nsg[i] <- nrow(dpi$segments)
+                if ( var ) {
+                    dpi <- addLm(dpi, x=x, y=y)
+                    vars[i] <-  median(dpi$segments$var.lm)
+                }
+                if ( verb ) cat(".")
             }
-            if ( verb ) cat(".")
-        }
     } else {
-        for ( i in 1:length(ps) ) {
+        for ( i in seq_along(ps) ) {
             dpi <- dpseg(x=x, y=y, P=ps[i],
                          store.matrix=FALSE, verb=0, ...)
             nsg[i] <- nrow(dpi$segments)
