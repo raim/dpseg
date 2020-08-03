@@ -924,7 +924,7 @@ Notably, r-squared is also the squared version of the **Pearson
 correlation** $r$:
 
 $$
-r = \sqrt{R^2} = \frac{S_{xy}}{\sqrt{S_{xx}S_{yy}}}\;,
+| r | = \sqrt{R^2} = \frac{| S_{xy} |}{\sqrt{S_{xx}S_{yy}}}  \;,
 $$
 
 and both, r-squared (`type="r2"`) and Pearson correlation
@@ -942,8 +942,8 @@ around a mean value $\bar y= b_0$. This can be seen in Figure
 \@ref(fig:custom) where a short "horizontal" segment of the data is
 ignored when using $R^2$ as scoring functions.
 
-The variance of the residuals is independent of the slope and is thus
-a better optimization criterium for such cases:
+Minimization of the variance of the residuals is independent of the
+slope and is thus a better optimization criterium for such cases:
 
 $$
 s_r^2 = \frac{1}{n-1} \sum (r_i-\bar r)^2= \frac{1}{n-1} \sum r_i^2\;,
@@ -994,7 +994,7 @@ Minimization of the "Sum of sQuares of the Residuals" ($SQR$) was the
 initial optimization criterium (eq. \@ref(eq:beta)):
 
 $$
-SQR \def  \sum r_i^2 = \sum(y_i- \hat y_i)\;, 
+SQR \def  \sum r_i^2 = \sum(y_i- \hat y_i)^2\;, 
 $$
 
 and an expression for incremental calculation is obtained by
@@ -1002,12 +1002,12 @@ partitioning the residual sum of squares (*Quadratsummenzerlegung*):
 
 $$
 \begin{align}
-\sum(y_i- \bar y_i) &= \sum(y_i- \bar y_i + \hat y_i - \hat y_i)^2\\
+\sum(y_i- \bar y_i)^2 &= \sum(y_i- \bar y_i + \hat y_i - \hat y_i)^2\\
 &= \sum((\hat y_i -\bar y)+(y_i- \hat y_i))^2\\
 &= \sum((\hat y_i -\bar y)+ r_i)^2\\
 &= \sum((\hat y_i - \bar y)^2  + r_i^2 + 2 r_i \hat y_i - 2 r_i \bar y)\\
 &= \sum(\hat y_i - \bar y)^2  + \sum r_i^2 + 2 \sum r_i \hat y_i - 2 \bar y \sum r_i\\
-\sum(y_i- \bar y_i)  &= \sum(\hat y_i - \bar y)^2  + \sum r_i^2 \\
+\sum(y_i- \bar y_i)^2  &= \sum(\hat y_i - \bar y)^2  + \sum r_i^2 \\
 SQT &= SQE + SQR
 \end{align}
 $$
@@ -1021,7 +1021,7 @@ in the un-explained residuals. We can obtain the latter as:
 
 $$
 \begin{align}
-\sum r_i^2 &= \sum(y_i- \bar y_i) - \sum(\hat y_i - \bar y)^2  = SQT - SQE\;,
+\sum r_i^2 &= \sum(y_i- \bar y_i)^2 - \sum(\hat y_i - \bar y)^2  = SQT - SQE\;,
 \end{align}
 $$
 

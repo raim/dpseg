@@ -5,7 +5,7 @@
 get_scoreij <- function(type) 
     get(paste0("scoreij","_",type), mode="function")
 scoreij_var <- function(i,j,x,y,...) -var(residuals(lm(y[i:j]~x[i:j], ...)))
-scoreij_cor <- function(i,j,x,y,...) cor(y[i:j], x[i:j], ...)-1
+scoreij_cor <- function(i,j,x,y,...) abs(cor(y[i:j], x[i:j], ...))-1
 scoreij_r2 <- function(i,j,x,y,...) summary(lm(y[i:j]~x[i:j], ...))$r.squared-1
 scoreij_r2adj <- function(i,j,x,y,...)
     summary(lm(y[i:j]~x[i:j],...))$adj.r.squared-1
@@ -177,7 +177,7 @@ recursion_linreg <- function(x, y, maxl, jumps=0, P=0, minl=3, S0=1,
             ## scoring function: -var, r-squared-1 or Pearson-1 
             var <- -(Syy - Sxy*slp) / (n-1)
             r2 <- slp*slp*Sxx/Syy -1
-            cor <- sqrt(r2) -1
+            cor <- slp*sqrt(Sxx/Syy) -1 # NOTE: abs(cor)
 
             ## get score(i,j): vari or r2i!
             scr <- get(paste0(type), mode="numeric")
@@ -241,7 +241,7 @@ recursion_linreg <- function(x, y, maxl, jumps=0, P=0, minl=3, S0=1,
 get_scorexy <- function(type) 
     get(paste0("scorexy","_",type), mode="function")
 scorexy_var <- function(x, y, ...) -var(residuals(lm(y~x, ...)))
-scorexy_cor <- function(x, y, ...) cor(y, x, ...)-1
+scorexy_cor <- function(x, y, ...) abs(cor(y, x, ...))-1
 scorexy_r2 <- function(x, y, ...) summary(lm(y~x, ...))$r.squared-1
 scorexy_r2adj <- function(x, y, ...) summary(lm(y~x,...))$adj.r.squared-1
 

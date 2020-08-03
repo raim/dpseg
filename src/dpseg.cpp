@@ -453,7 +453,7 @@ List scoref_c(NumericVector x, NumericVector y,
       var = (Syy - Sxy*slp) / (n-1);
       rsq = slp*slp*Sxx/Syy;
       if ( rsq>=0.0 )
-	cor =  std::sqrt(rsq);
+	cor =  std::sqrt(rsq); //NOTE: abs(cor)
       else cor = 0;
 
       // score
