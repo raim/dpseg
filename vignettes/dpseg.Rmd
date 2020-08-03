@@ -949,9 +949,9 @@ $$
 s_r^2 = \frac{1}{n-1} \sum (r_i-\bar r)^2= \frac{1}{n-1} \sum r_i^2\;,
 $$
 
-where $\bar r=0$ which follows from the condition of the minimization
-$\frac{\partial f}{\partial \beta_0} \vert_{b_0}=0$ of equation
-\@ref(eq:beta).
+where $\sum r_i = \bar r=0$ follows from the condition of the
+minimization $\frac{\partial f}{\partial \beta_0} \vert_{b_0}=0$ of
+equation \@ref(eq:beta).
 
 <!-- TODO: proof $\bar r=0$ -->
 
@@ -1008,10 +1008,11 @@ $$
 &= \sum((\hat y_i - \bar y)^2  + r_i^2 + 2 r_i \hat y_i - 2 r_i \bar y)\\
 &= \sum(\hat y_i - \bar y)^2  + \sum r_i^2 + 2 \sum r_i \hat y_i - 2 \bar y \sum r_i\\
 \sum(y_i- \bar y_i)^2  &= \sum(\hat y_i - \bar y)^2  + \sum r_i^2 \\
-SQT &= SQE + SQR
+SQT &= SQE + SQR\;,
 \end{align}
 $$
 
+again with $\sum r_i = 0$.
 <!-- NOTE: $\sum r_i \hat y_i = 0$ and $\bar y \sum r_i =0$ since \sum
 r_i =0-->
 
