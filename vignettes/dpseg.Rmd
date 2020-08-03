@@ -533,7 +533,7 @@ Segmentation by dynamic programming:
   version in [@Lemire2006],
 * The `RcppDynProg` R package [@Mount2019] follows a very similar approach to
   `dpseg`, see https://cran.r-project.org/package=RcppDynProg and
-  http://www.win-vector.com/blog/2018/12/introducing-rcppdynprog/ ,
+  https://www.win-vector.com/blog/2018/12/introducing-rcppdynprog/ ,
 * Similarity-based segmentation of multi-dimensional signal by dynamic
   programming [@Machne2017] is implemented with time-series clustering-based
   similarities in the R package https://cran.r-project.org/package=segmenTier.
@@ -956,7 +956,7 @@ $\frac{\partial f}{\partial \beta_0} \vert_{b_0}=0$ of equation
 <!-- TODO: proof $\bar r=0$ -->
 
 <!--$$ proof from:
-http://www.talkstats.com/threads/sum-of-the-residuals.16048/?p=45548&highlight=#post45548
+https://www.talkstats.com/threads/sum-of-the-residuals.16048/?p=45548&highlight=#post45548
 
 \(\sum e=\sum\left ( y-\hat{y} \right )=\sum \left ( y-\left ( \bar{y}+r\frac{s_{y}}{s_{x}}\left ( x-\bar{x} \right ) \right ) \right )\)
 
