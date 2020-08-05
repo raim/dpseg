@@ -1,6 +1,6 @@
 Package: dpseg
 Title: Piecewise Linear Segmentation by Dynamic Programming
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: c(person("Rainer","Machne", role = c("aut", "cre"),
                    email = "machne@hhu.de",
                    comment = c(ORCID = "0000-0002-1274-5099")),

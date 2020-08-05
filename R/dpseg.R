@@ -213,6 +213,9 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
         }
         x <- x[!rm]
         y <- y[!rm]
+        if ( length(y)<2 )
+            stop("no finite non-NA y values left!")
+
 
     }
 
