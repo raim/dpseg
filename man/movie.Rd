@@ -6,7 +6,7 @@
 \usage{
 movie(dpseg, fix.ylim = TRUE, frames, delay = 0.1, repeat.last = 5,
   ylab = "scoring function", ylab2 = "y", xlab = "x", file.name,
-  format = "gif", path = ".", res = 200, ...)
+  format = "gif", path = tempdir(), res = 200, ...)
 }
 \arguments{
 \item{dpseg}{result object of class \code{\link{dpseg}} returned by

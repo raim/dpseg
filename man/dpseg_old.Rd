@@ -59,7 +59,7 @@ maximal lengths of segments. Uses
 \code{\link[RcppEigen:fastLm]{RcppEigen:fastLm}} for linear regression.
 }
 \examples{
-\dontrun{
+\donttest{
 
 ## NOTE: not run because it's too slow for R CMD check --as-cran
 ## calculate linear segments in semi-log bacterial growth data

@@ -107,34 +107,48 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #' longer then the expected segment length.
 #'
 #' See the \code{vignette("dpseg")} for the theory and details on the
-#' choice of scoring functions and selection of the penalty parameter P.
+#' choice of scoring functions and selection of the penalty parameter
+#' P.
 #' @param x x-values
 #' @param y y-values or a pre-calculated scoring matrix
 #' @param maxl maximal segment length
 #' @param minl minimal segment length
-#' @param jumps allow for discontinous jumps (\code{TRUE, score(i+1,j)})
-#' or enforcing joint segments (\code{FALSE, score(i,j)})
-#' @param P jump penalty, increase to get longer segments with lower scores
-#' (eg. higher residual variance)
-#' @param S0 initialization of S[0], high to avoid length 1 cutoffs at start
+#' @param jumps allow for discontinous jumps (\code{TRUE,
+#'     score(i+1,j)}) or enforcing joint segments (\code{FALSE,
+#'     score(i,j)})
+#' @param P jump penalty, increase to get longer segments with lower
+#'     scores (eg. higher residual variance)
+#' @param S0 initialization of S[0], high to avoid length 1 cutoffs at
+#'     start
 #' @param type type of scoring function: available are "var" for
-#' "variance of residuals", "cor" for Pearson correlation, or "r2" for
-#' r-squared; see the package \code{vignette("dpseg")} for details.
-#' @param scoref alternative scoring function 
-#' @param store.values store scoring values (linear regression results)
+#'     "variance of residuals", "cor" for Pearson correlation, or "r2"
+#'     for r-squared; see the package \code{vignette("dpseg")} for
+#'     details.
+#' @param scoref alternative scoring function
+#' @param store.values store scoring values (linear regression
+#'     results)
 #' @param store.matrix store the fitscore matrix
 #' @param verb print progress messages
-#' @param add.lm add a linear fit using R base \code{lm} for final segments;
-#' may save memory/speed if \code{store.values==FALSE}
-#' @param move logical indicating whether move is required in backtracing,
-#' required for the alternative recursion \code{S[i]+score(i+1,j)} (obsolete!)
-#' @param recursion internal recursion function to be used for segmentation, 
-#' mostly for debugging and development , and may be required to test novel
-#' scoring functions \code{scoref} 
-#' @param backtrace internal function to be used for back-tracing, this is
-#' mostly for debugging and development, and may be required to test novel
-#' scoring functions \code{scoref} and/or \code{recursion}
+#' @param add.lm add a linear fit using R base \code{lm} for final
+#'     segments; may save memory/speed if \code{store.values==FALSE}
+#' @param move logical indicating whether move is required in
+#'     backtracing, required for the alternative recursion
+#'     \code{S[i]+score(i+1,j)} (obsolete!)
+#' @param recursion internal recursion function to be used for
+#'     segmentation, mostly for debugging and development , and may be
+#'     required to test novel scoring functions \code{scoref}
+#' @param backtrace internal function to be used for back-tracing,
+#'     this is mostly for debugging and development, and may be
+#'     required to test novel scoring functions \code{scoref} and/or
+#'     \code{recursion}
 #' @param ... further arguments to \code{recursion}
+#' @return returns a list object of class \code{dpseg} (with
+#'     \code{print.dpseg} \code{plot.dpseg} and \code{predict.dpseg}
+#'     methods). The main result of the algorithm is a table
+#'     (\code{data.frame}) of predicted segments in list object
+#'     \code{segments}. The original data, run parameters and (optionally)
+#'     additional data calculated and used by the algorithm are also
+#'     returned.
 #' @examples
 #' 
 #' ## calculate linear segments in semi-log bacterial growth data
@@ -644,8 +658,9 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
 #' Plots a movie of the calculation steps \code{j=1..N} of \code{S_j}
 #' and \code{i_max} to the active plot device or to a video file via a
 #' system call to Image Magick's \code{convert} (this likely only
-#' works on Linux systems, Image Magick must be installed). Use
-#' argument \code{file.name} to generate the mpeg file.
+#' works on Linux systems, Image Magick must be installed). The
+#' argument \code{path} must be provided to generate an animated file,
+#' e.g. in \code{format="gif"} or \code{format="mpeg"} format.
 #' @param dpseg result object of class \code{\link{dpseg}} returned by
 #'     function \code{\link{dpseg}}
 #' @param fix.ylim fix the y-axis of the \code{fitscore} function
@@ -654,21 +669,24 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
 #'     updates or as argument \code{-delay} to the system call to
 #'     Image Magick's \code{convert}
 #' @param repeat.last repeat list frame this many times
-#' @param file.name if passed, a video <file.name>.<format> will be
-#'     generated
+#' @param path path where both temporary jpeg files and the final movie file
+#' will be generated. If not specified the indidividual frames will be
+#' plotted to the active plot device.
+#' @param file.name name of the generated video file <path>/<file.name>.<format>
 #' @param format format of the video, all outputs that image magick's
 #'     convert can generate, e.g. "mpg" or "gif"
-#' @param path path where temporary jpeg files and the movie will be
-#'     generated
 #' @param res resolution of the generated movie (pixels per inch)
 #' @param ylab left y-axis label, for the scoring funtion
 #' @param ylab2 right y-axis label, for the original data
 #' @param xlab x-axis label
 #' @param ... arguments passed to default \code{\link{plot}} function
+#' @examples
+#' \donttest{
+#' }
 #' @export
 movie <- function(dpseg, fix.ylim=TRUE, frames, delay=0.1, repeat.last=5, 
                   ylab="scoring function", ylab2="y", xlab="x",
-                  file.name, format="gif", path=".",res=200,...) {
+                  path, file.name="dpseg_movie", format="gif", res=200,...) {
 
     x <- dpseg$xy$x
     y <- dpseg$xy$y
@@ -695,7 +713,7 @@ movie <- function(dpseg, fix.ylim=TRUE, frames, delay=0.1, repeat.last=5,
         ylim <- range(SCR,na.rm=TRUE)
     }
 
-    if ( !missing(file.name) )
+    if ( !missing(path) )
         grDevices::jpeg(file.path(path,paste0(file.name,"_%04d.jpg")),
                         units="in",height=4,width=5,res=res)
     cat(paste("generating movie\n"))
@@ -704,6 +722,10 @@ movie <- function(dpseg, fix.ylim=TRUE, frames, delay=0.1, repeat.last=5,
         if (!j%in%frames) next
 
         if ( !fix.ylim ) ylim <- range(SCR[,j],na.rm=TRUE)
+
+        ## ensure to reset parameters
+        opar <- par(no.readonly =TRUE)
+        on.exit(par(opar))
         ## plot fitscore and segment borders
         par(mai=c(.5,.5,.3,.5),mgp=c(1.3,.2,0),tcl=-.25)
         plot(x,rep(0,length(x)), col=NA,

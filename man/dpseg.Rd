@@ -55,6 +55,9 @@ scoring functions \code{scoref} and/or \code{recursion}}
 
 \item{...}{further arguments to \code{recursion}}
 }
+\value{
+returns a list object of class \code{dpseg}
+}
 \description{
 Solves
 \code{S_j = max_{j-maxl < i <= j-minl} S_i + fitscore(i+1,j) - P}, with

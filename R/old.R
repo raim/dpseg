@@ -217,7 +217,7 @@ fitseg_old <- function(x,y,segments, fitf=linregf) {
 #' @param scoref function to calculate a score from the passed fit function
 #' @param verb print progress messages
 #' @examples
-#' \dontrun{
+#' \donttest{
 #'
 #' ## NOTE: not run because it's too slow for R CMD check --as-cran
 #' ## calculate linear segments in semi-log bacterial growth data
