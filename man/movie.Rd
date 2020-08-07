@@ -5,8 +5,8 @@
 \title{Plots the segmentation by \code{\link{dpseg}} as a movie.}
 \usage{
 movie(dpseg, fix.ylim = TRUE, frames, delay = 0.1, repeat.last = 5,
-  ylab = "scoring function", ylab2 = "y", xlab = "x", file.name,
-  format = "gif", path = tempdir(), res = 200, ...)
+  ylab = "scoring function", ylab2 = "y", xlab = "x", path,
+  file.name = "dpseg_movie", format = "gif", res = 200, ...)
 }
 \arguments{
 \item{dpseg}{result object of class \code{\link{dpseg}} returned by
@@ -28,14 +28,15 @@ Image Magick's \code{convert}}
 
 \item{xlab}{x-axis label}
 
-\item{file.name}{if passed, a video <file.name>.<format> will be
-generated}
+\item{path}{path where both temporary jpeg files and the final
+movie file will be generated. If not specified the indidividual
+frames will be plotted to the active plot device.}
+
+\item{file.name}{name of the generated video file
+<path>/<file.name>.<format>}
 
 \item{format}{format of the video, all outputs that image magick's
 convert can generate, e.g. "mpg" or "gif"}
-
-\item{path}{path where temporary jpeg files and the movie will be
-generated}
 
 \item{res}{resolution of the generated movie (pixels per inch)}
 
@@ -45,6 +46,9 @@ generated}
 Plots a movie of the calculation steps \code{j=1..N} of \code{S_j}
 and \code{i_max} to the active plot device or to a video file via a
 system call to Image Magick's \code{convert} (this likely only
-works on Linux systems, Image Magick must be installed). Use
-argument \code{file.name} to generate the mpeg file.
+works on Linux systems with Image Magick installed and
+\code{convert} available in the \code{$PATH} environment
+variable). The argument \code{path} must be provided to generate an
+animated file, e.g. in \code{format="gif"} or \code{format="mpeg"}
+format.
 }

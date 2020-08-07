@@ -17,46 +17,69 @@ dpseg(x, y, maxl, jumps = FALSE, P = 0, minl = 3, S0 = 1,
 
 \item{maxl}{maximal segment length}
 
-\item{jumps}{allow for discontinous jumps (\code{TRUE, score(i+1,j)})
-or enforcing joint segments (\code{FALSE, score(i,j)})}
+\item{jumps}{allow for discontinous jumps (\code{TRUE,
+score(i+1,j)}) or enforcing joint segments (\code{FALSE,
+score(i,j)})}
 
-\item{P}{jump penalty, increase to get longer segments with lower scores
-(eg. higher residual variance)}
+\item{P}{jump penalty, increase to get longer segments with lower
+scores (eg. higher residual variance)}
 
 \item{minl}{minimal segment length}
 
-\item{S0}{initialization of S[0], high to avoid length 1 cutoffs at start}
+\item{S0}{initialization of S[0], high to avoid length 1 cutoffs at
+start}
 
 \item{type}{type of scoring function: available are "var" for
-"variance of residuals", "cor" for Pearson correlation, or "r2" for
-r-squared; see the package \code{vignette("dpseg")} for details.}
+"variance of residuals", "cor" for Pearson correlation, or "r2"
+for r-squared; see the package \code{vignette("dpseg")} for
+details.}
 
 \item{scoref}{alternative scoring function}
 
 \item{verb}{print progress messages}
 
-\item{move}{logical indicating whether move is required in backtracing,
-required for the alternative recursion \code{S[i]+score(i+1,j)} (obsolete!)}
+\item{move}{logical indicating whether move is required in
+backtracing, required for the alternative recursion
+\code{S[i]+score(i+1,j)} (obsolete!)}
 
-\item{store.values}{store scoring values (linear regression results)}
+\item{store.values}{store scoring values (linear regression
+results)}
 
 \item{store.matrix}{store the fitscore matrix}
 
-\item{add.lm}{add a linear fit using R base \code{lm} for final segments;
-may save memory/speed if \code{store.values==FALSE}}
+\item{add.lm}{add a linear fit using R base \code{lm} for final
+segments; may save memory/speed if \code{store.values==FALSE}}
 
-\item{recursion}{internal recursion function to be used for segmentation, 
-mostly for debugging and development , and may be required to test novel
-scoring functions \code{scoref}}
+\item{recursion}{internal recursion function to be used for
+segmentation, mostly for debugging and development , and may be
+required to test novel scoring functions \code{scoref}}
 
-\item{backtrace}{internal function to be used for back-tracing, this is
-mostly for debugging and development, and may be required to test novel
-scoring functions \code{scoref} and/or \code{recursion}}
+\item{backtrace}{internal function to be used for back-tracing,
+this is mostly for debugging and development, and may be
+required to test novel scoring functions \code{scoref} and/or
+\code{recursion}}
 
 \item{...}{further arguments to \code{recursion}}
 }
 \value{
-returns a list object of class \code{dpseg}
+returns a list object of class \code{dpseg} (with
+    \code{print.dpseg} \code{plot.dpseg} and \code{predict.dpseg}
+    methods). The main result of the algorithm is a table
+    (\code{data.frame}) of predicted segments in list object
+    \code{segments}. The original data, run parameters and (optionally)
+    additional data calculated and used by the algorithm are also
+    returned.
+\describe{
+\item{S}{results of the recursion, ie. \code{S_j} in above equation.}
+\item{imax}{position \code{i} that yielded \code{S_j}}
+\item{values}{linear regression coefficients and measures for the segment ending this position and starting at the correspoding value in the \code{imax} vector. Present only if \code{store.valus=TRUE}.}
+\item{SCR}{scoring function values from position i () to j (). Present only if \code{store.matrix=TRUE}.}
+\item{traceback}{result of the call to the backtracing function: ends of the segments}
+\item{segments}{main result table: ...}
+\item{xy}{original x/y data (xy.coords)}
+\item{removed}{index of NA/Inf values that were removed before running the alorithm}
+\item{parameters}{parameters with which the algorithm was run:\code{P}, \code{jumps}, \code{maxl}, \code{minl}.}
+}
 }
 \description{
 Solves
@@ -78,7 +101,8 @@ longer then the expected segment length.
 }
 \details{
 See the \code{vignette("dpseg")} for the theory and details on the
-choice of scoring functions and selection of the penalty parameter P.
+choice of scoring functions and selection of the penalty parameter
+P.
 }
 \section{Dependencies}{
  The package strictly depends only on \code{RcppEigen}.
@@ -101,8 +125,10 @@ plot(segs, delog=TRUE, log="y")
 ## predict method
 plot(predict(segs), type="l")
 
-## view the algorithm in action, use file.name to save as <file.name>.mpeg
-## requires that dpseg had been run with store.matrix=TRUE
+## View the algorithm in action, set the path to save as
+## <path>/<file.name>.<format>, where format can be "gif" or "mpeg" or else,
+## depending on your Image Magick installation.
+## NOTE: requires that dpseg had been run with store.matrix=TRUE
 segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, store.matrix=TRUE)
 movie(segs, delay=0)
  

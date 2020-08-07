@@ -149,6 +149,17 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #'     \code{segments}. The original data, run parameters and (optionally)
 #'     additional data calculated and used by the algorithm are also
 #'     returned.
+#' \describe{
+#' \item{S:}{results of the recursion, ie. \code{S_j} in above equation.}
+#' \item{imax:}{position \code{i} that yielded \code{S_j}}
+#' \item{values:}{linear regression coefficients and measures for the segment ending this position and starting at the correspoding value in the \code{imax} vector. Present only if \code{store.valus=TRUE}.}
+#' \item{SCR:}{scoring function values from position i () to j (). Present only if \code{store.matrix=TRUE}.}
+#' \item{traceback:}{result of the call to the backtracing function: ends of the segments}
+#' \item{segments:}{main result table: ...}
+#' \item{xy:}{original x/y data (xy.coords)}
+#' \item{removed:}{index of NA/Inf values that were removed before running the alorithm}
+#' \item{parameters:}{parameters with which the algorithm was run:\code{P}, \code{jumps}, \code{maxl}, \code{minl}.}
+#' }
 #' @examples
 #' 
 #' ## calculate linear segments in semi-log bacterial growth data
@@ -164,8 +175,10 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #' ## predict method
 #' plot(predict(segs), type="l")
 #' 
-#' ## view the algorithm in action, use file.name to save as <file.name>.mpeg
-#' ## requires that dpseg had been run with store.matrix=TRUE
+#' ## View the algorithm in action, set the path to save as
+#' ## <path>/<file.name>.<format>, where format can be "gif" or "mpeg" or else,
+#' ## depending on your Image Magick installation.
+#' ## NOTE: requires that dpseg had been run with store.matrix=TRUE
 #' segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, store.matrix=TRUE)
 #' movie(segs, delay=0)
 #'  
@@ -658,9 +671,11 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
 #' Plots a movie of the calculation steps \code{j=1..N} of \code{S_j}
 #' and \code{i_max} to the active plot device or to a video file via a
 #' system call to Image Magick's \code{convert} (this likely only
-#' works on Linux systems, Image Magick must be installed). The
-#' argument \code{path} must be provided to generate an animated file,
-#' e.g. in \code{format="gif"} or \code{format="mpeg"} format.
+#' works on Linux systems with Image Magick installed and
+#' \code{convert} available in the \code{$PATH} environment
+#' variable). The argument \code{path} must be provided to generate an
+#' animated file, e.g. in \code{format="gif"} or \code{format="mpeg"}
+#' format.
 #' @param dpseg result object of class \code{\link{dpseg}} returned by
 #'     function \code{\link{dpseg}}
 #' @param fix.ylim fix the y-axis of the \code{fitscore} function
@@ -669,10 +684,11 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
 #'     updates or as argument \code{-delay} to the system call to
 #'     Image Magick's \code{convert}
 #' @param repeat.last repeat list frame this many times
-#' @param path path where both temporary jpeg files and the final movie file
-#' will be generated. If not specified the indidividual frames will be
-#' plotted to the active plot device.
-#' @param file.name name of the generated video file <path>/<file.name>.<format>
+#' @param path path where both temporary jpeg files and the final
+#'     movie file will be generated. If not specified the indidividual
+#'     frames will be plotted to the active plot device.
+#' @param file.name name of the generated video file
+#'     <path>/<file.name>.<format>
 #' @param format format of the video, all outputs that image magick's
 #'     convert can generate, e.g. "mpg" or "gif"
 #' @param res resolution of the generated movie (pixels per inch)
@@ -680,9 +696,7 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
 #' @param ylab2 right y-axis label, for the original data
 #' @param xlab x-axis label
 #' @param ... arguments passed to default \code{\link{plot}} function
-#' @examples
-#' \donttest{
-#' }
+## @examples # \donttest{}
 #' @export
 movie <- function(dpseg, fix.ylim=TRUE, frames, delay=0.1, repeat.last=5, 
                   ylab="scoring function", ylab2="y", xlab="x",
@@ -765,8 +779,10 @@ movie <- function(dpseg, fix.ylim=TRUE, frames, delay=0.1, repeat.last=5,
                       file.path(path,paste0(file.name,"*.jpg")), " ",
                       file.path(path,paste0(file.name,".", format)))
         cat(paste("calling:\n", cmd, "\n"))
-        system(cmd)
-        unlink(file.path(path,paste0(file.name,"*.jpg")))
+        system(cmd) # call Image Magick convert
+        unlink(file.path(path,paste0(file.name,"*.jpg"))) # delete temp. files
+        cat(paste("animation stored at:",
+                  file.path(path,paste0(file.name,".", format)), "\n"))
     }
 }
 
