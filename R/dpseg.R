@@ -560,6 +560,10 @@ slopes <- function(x, y, segments, fits)  {
 
 
 #' Print method for linear segmentation result from \code{\link{dpseg}}.
+#'
+#' Prints the main result table \code{x$segments}, segment coordinates
+#' and indices, and parameters from the recursion. See \code{\link{dpseg}}
+#' for details.
 #' @param x result object returned by function \code{\link{dpseg}}
 #' @param ... further arguments to \code{print.data.frame}
 #' @export
@@ -575,7 +579,7 @@ print.dpseg <- function(x, ...) {
 #' Predicted values for linear segments calculated by \code{\link{dpseg}}.
 #' @param object result object returned by function \code{\link{dpseg}}
 #' @param xout new x-values at which to predict \eqn{\hat{y}}
-#' @param ... passed on to the predict function for the fitted segments
+## @param ... passed on to the predict function for the fitted segments
 #' @return Returns predicted linear segments as x,y coordinates
 #' (\code{grDevices::xy.coords}) at \code{xout}.
 #' @examples
@@ -587,7 +591,7 @@ print.dpseg <- function(x, ...) {
 #' plot(x=x, y=y, pch=19, cex=0.5)
 #' lines(predict(segs), col=2, lwd=2)
 #' @export
-predict.dpseg <- function(object, xout, ...) {
+predict.dpseg <- function(object, xout) {
 
     if ( missing(xout) )
         xout <- object$xy$x

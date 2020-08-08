@@ -12,5 +12,7 @@
 \item{...}{further arguments to \code{print.data.frame}}
 }
 \description{
-Print method for linear segmentation result from \code{\link{dpseg}}.
+Prints the main result table \code{x$segments}, segment coordinates
+and indices, and parameters from the recursion. See \code{\link{dpseg}}
+for details.
 }

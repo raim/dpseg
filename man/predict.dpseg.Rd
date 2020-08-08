@@ -4,14 +4,12 @@
 \alias{predict.dpseg}
 \title{Predicted values for linear segments calculated by \code{\link{dpseg}}.}
 \usage{
-\method{predict}{dpseg}(object, xout, ...)
+\method{predict}{dpseg}(object, xout)
 }
 \arguments{
 \item{object}{result object returned by function \code{\link{dpseg}}}
 
 \item{xout}{new x-values at which to predict \eqn{\hat{y}}}
-
-\item{...}{passed on to the predict function for the fitted segments}
 }
 \value{
 Returns predicted linear segments as x,y coordinates
