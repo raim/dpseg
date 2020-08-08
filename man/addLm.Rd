@@ -2,7 +2,8 @@
 % Please edit documentation in R/dpseg.R
 \name{addLm}
 \alias{addLm}
-\title{add linear regression data to segmentation object}
+\title{Adds linear regression data to \code{dpseg}
+objects or a table of segment borders.}
 \usage{
 addLm(dpseg, x, y)
 }
@@ -23,10 +24,6 @@ Returns the input \code{dpseg} object or segment table, but
     meaurs in the main \code{segments} table.
 }
 \description{
-add linear regression data to \code{dpseg}
-objects or segment table.
-}
-\details{
 Calls \code{\link{lm}} for each segment and adds slope, intercept,
 r2 and variance of residuals to the segment table. This is useful
 when \code{dpseg} was called with alternative scoring functions or

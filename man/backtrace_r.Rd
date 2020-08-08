@@ -2,7 +2,7 @@
 % Please edit documentation in R/dpseg.R
 \name{backtrace_r}
 \alias{backtrace_r}
-\title{backtracing \code{dpseg} break-points}
+\title{backtracing \code{dpseg} segment break-points}
 \usage{
 backtrace_r(imax, jumps = 0)
 }
@@ -11,13 +11,13 @@ backtrace_r(imax, jumps = 0)
 \code{dpseg} recursion functions}
 
 \item{jumps}{allwo discontinuous jumps: move 1 index position back,
-only for \code{S[i-1] + score(i,j)}}
+only for \eqn{S_{i-1} + score(i,j)}}
 }
 \value{
 an integer vector of segment ends
 }
 \description{
-Backtracing segment borders from a simple 1-D segmentation with a
-\code{dpseg} recursion. This is implemented more efficiently in
+Backtracing segment borders from the \code{imax} vector of a
+\code{\link{dpseg}} recursion. This is implemented more efficiently in
 Rcpp and kept for documentation, benchmarking and testing.
 }

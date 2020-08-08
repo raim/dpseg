@@ -194,34 +194,37 @@ fitseg_old <- function(x,y,segments, fitf=linregf) {
 #' allowing to test different regression and scoring functions by
 #' command-line arguments.
 #'
-#' The recursion calculates
-#' \code{S_j = max(i<(j-minl) S_i + fitscore(i+1,j) - P},
-#' where the fitscore is the variance of the residuals of a linear
-#' regression \code{y~x} between
-#' x[i+1] to x[j], \code{P} is a jump penality that implicitly regulates
-#' the number of segments, \code{minl} and \code{maxl} are minimal and
-#' maximal lengths of segments. Uses
-#' \code{\link[RcppEigen:fastLm]{RcppEigen:fastLm}} for linear regression.
+#' The recursion calculates \eqn{S_j = max ( S_i +
+#' fitscore(i+1,j)) - P}, where the fitscore is the variance of the
+#' residuals of a linear regression (\code{lm(y~x})) between
+#' \eqn{x_{i+1}} to \eqn{x_j}, \code{P} is a jump penality that
+#' implicitly regulates the number of segments, \code{minl} and
+#' \code{maxl} are minimal and maximal lengths of segments. Uses
+#' \code{\link[RcppEigen:fastLm]{RcppEigen:fastLm}} for linear
+#' regression.
 #' @param x x-values
 #' @param y y-values
 #' @param minl minimal segment length
 #' @param maxl maximal segment length
-#' @param P jump penalty, increase to get fewer segments
-#'# @inheritParams score
-#' @param EPS a pre-calculated fitscore matrix, will be generated if missing
+#' @param P jump penalty, increase to get fewer segments #
+#'     @inheritParams score
+#' @param EPS a pre-calculated fitscore matrix, will be generated if
+#'     missing
 #' @param store.matrix store the fitscore matrix
 #' @param fitscoref the heavy-load loop that fills the fitscore matrix
-#' using \code{fitf} and \code{scoref}
+#'     using \code{fitf} and \code{scoref}
 #' @param fitf fit function, used in the scoring function
-#' \code{scoref}; (TODO: currently expecting 
-#' a fit object that provides intercept and slope as
-#' \code{coef(obj)[1:2]} only for the result table)
-#' @param scoref function to calculate a score from the passed fit function
+#'     \code{scoref}; (TODO: currently expecting a fit object that
+#'     provides intercept and slope as \code{coef(obj)[1:2]} only for
+#'     the result table)
+#' @param scoref function to calculate a score from the passed fit
+#'     function
 #' @param verb print progress messages
 #' @return Returns a list of result structures very similar to the
-#' list of class "dpseg" returned by function \code{\link{dpseg}}, except
-#' for the name of the scoring function matrix, here: \code{EPS}. See
-#' \code{?dpseg} for detailed information on these structures.
+#'     list of class "dpseg" returned by function \code{\link{dpseg}},
+#'     except for the name of the scoring function matrix, here:
+#'     \code{EPS}. See \code{?dpseg} for detailed information on these
+#'     structures.
 #' @examples
 #' \donttest{
 #'

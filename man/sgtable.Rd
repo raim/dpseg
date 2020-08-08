@@ -2,7 +2,7 @@
 % Please edit documentation in R/dpseg.R
 \name{sgtable}
 \alias{sgtable}
-\title{construct segment table}
+\title{construct a segment table}
 \usage{
 sgtable(ends, starts, jumps = TRUE)
 }
