@@ -586,7 +586,7 @@ print.dpseg <- function(x, ...) {
 #' segs <- dpseg(x=x, y=y, P=0.0001)
 #' 
 #' ## predict method
-#' plot(x=x, y=y, pch=19, cex=.5)
+#' plot(x=x, y=y, pch=19, cex=0.5)
 #' lines(predict(segs), col=2, lwd=2)
 #' @export
 predict.dpseg <- function(object, xout, ...) {
