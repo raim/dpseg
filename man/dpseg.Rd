@@ -14,8 +14,8 @@ dpseg(x, y, maxl, jumps = FALSE, P = 0, minl = 3, S0 = 1,
 \item{x}{x-values, not used if \code{y} is a scoring function matrix}
 
 \item{y}{y-values, or a pre-calculated scoring function matrix
-\eqn{S[i,j]} (eg. from a previous run of \code{dpseg}), see "Values" below
-for details on the structure of the scoring function matrix.}
+\eqn{SCR_{i,j}} (eg. from a previous run of \code{dpseg}), see "Values"
+below for details on the structure of the scoring function matrix.}
 
 \item{maxl}{maximal segment length, \eqn{i\ge j-maxl}}
 
@@ -41,7 +41,7 @@ details.}
 
 \item{move}{logical indicating whether move is required in
 backtracing, required for the alternative recursion
-\eqn{S[i]+score(i+1,j)}}
+\eqn{S_i + score(i+1,j)}}
 
 \item{store.values}{store scoring values (linear regression
 results)}
@@ -63,7 +63,7 @@ required to test novel scoring functions \code{scoref} and/or
 \item{...}{further arguments to \code{recursion}}
 }
 \value{
-returns a list object of class \code{dpseg} (with
+Returns a list object of class \code{dpseg} (with
     \code{print.dpseg} \code{plot.dpseg} and \code{predict.dpseg}
     methods). The main result of the algorithm is a table
     (\code{data.frame}) of predicted segments in list object
@@ -73,28 +73,28 @@ returns a list object of class \code{dpseg} (with
 \describe{
 \item{segments:}{main result table: a \code{data.frame} that lists the start and end x-values of the segments, the start and end indices  (i,j) in the data vectors, the linear regression coefficients and goodness-of-fit measures for the segments (intercept, slope, r-squared, variance of residuals). If \code{dpseg} was called with a pre-calculated scoring matrix, the table only contains start and end indices i,j. If option \code{add.lm=TRUE} or the result object was sent through function \code{\link{addLm}} the table additionally contains results from R's \code{lm}, indicated by an ".lm" suffix.}
 \item{S:}{results of the recursion, ie. \eqn{S_j} in above equation.}
-\item{imax:}{position \code{i} that yielded \eqn{S_j}}
-\item{values:}{linear regression coefficients and measures for the segment ending this position and starting at the correspoding value in the \code{imax} vector. Only present if \code{store.valus=TRUE}.}
-\item{SCR:}{scoring function matrix \eqn{S[i,j]}, \eqn{score(i,j)} where positions j are the columns and i the rows; a banded matrix with non-NA values between \eqn{i\le j-minl} and \eqn{i\ge j-maxl}. Note, that this matrix can be re-used in subsequent calls as \code{dpseg(y=previous$SCR)} which runs much faster and allows to efficiently scan for alternative parameters. Only present if \code{store.matrix=TRUE}.}
+\item{imax:}{vector \eqn{j=1,...,n}, storing the \eqn{i_{max}} that yielded \eqn{S_j}, ie., the sole input for the backtracing function}
+\item{values:}{linear regression coefficients and measures for the segment ending at $j$ and starting at $i_j$ at \eqn{i_{max}(j)} vector. Only present if \code{store.valus=TRUE}.}
+\item{SCR:}{scoring function matrix \eqn{SCR_{i,j} = score(i,j)} where positions j are the columns and i the rows; a banded matrix with non-NA values between \eqn{i\le j-minl} and \eqn{i\ge j-maxl}. Note, that this matrix can be re-used in subsequent calls as \code{dpseg(y=previous$SCR)} which runs much faster and allows to efficiently scan for alternative parameters. Only present if \code{store.matrix=TRUE}.}
 \item{fits:}{result objects from \code{lm}. Only present if \code{add.lm=TRUE}}
 \item{traceback:}{result of the call to the backtracing function: ends of the segments}
 \item{xy:}{original x/y data (xy.coords)}
 \item{removed:}{index of NA/Inf values that were removed before running the alorithm}
-\item{parameters:}{parameters with which the algorithm was run:\code{P}, \code{jumps}, \code{maxl}, \code{minl}.}
+\item{parameters:}{used parameters \code{P}, \code{jumps}, \code{maxl} and \code{minl}.}
 }
 }
 \description{
 \code{dpseg} will split a curve into linear segments by a straight
 forward dynamic programming recursion:
-\deqn{S[j] = max(S[i-jumps] + score(i,j) -P)}  where
+\deqn{S_j = max(S_{i-jumps} + score(i,j) -P)}  where
 score is a measure of the goodnes of the fit of a linear
 regression (equiv. to \code{lm(y~x)}) between data points \eqn{i<j},
 \code{P} is a break-point penality that implicitly regulates the number of
 segments (higher P: longer segments), and \code{jumps==1} allows
 for disjoint segments.  Additionally \code{minl} and \code{maxl}
 specify minimal (\eqn{i\le j-minl}) and maximal (\eqn{i\ge j-maxl})
-lengths of segments, where the latter allows to significantly decrease
-memory usage when the data is much longer then the expected segment length.
+lengths of segments, which allow to significantly decrease
+memory usage when expected segment lengths are known.
 }
 \details{
 See the \code{vignette("dpseg")} for the theory and details on the

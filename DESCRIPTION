@@ -6,9 +6,9 @@ Authors@R: c(person("Rainer","Machne", role = c("aut", "cre"),
                    comment = c(ORCID = "0000-0002-1274-5099")),
             person("Peter F.", "Stadler", role = c("aut")))
 Maintainer: Rainer Machne <machne@hhu.de>
-BugReports: https://gitlab.com/raim/growthphases/-/issues
+BugReports: https://gitlab.com/raim/dpseg/-/issues
 Description: Piecewise linear segmentation of ordered data by a
-        dynamic programming algorithm. The algorithm developed for time
+        dynamic programming algorithm. The algorithm was developed for time
 	series data, e.g. growth curves, and for genome-wide read-count data
         from next generation sequencing, but is broadly applicable.
         Generic implementations of dynamic programming routines allow
@@ -25,7 +25,7 @@ Suggests:
     microbenchmark,
     ggplot2
 LinkingTo: Rcpp
-URL: https://gitlab.com/raim/growthphases/
+URL: https://gitlab.com/raim/dpseg/
 License: GPL (>= 2)
 Encoding: UTF-8
 LazyData: true

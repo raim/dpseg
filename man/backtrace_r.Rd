@@ -17,7 +17,7 @@ only for \code{S[i-1] + score(i,j)}}
 an integer vector of segment ends
 }
 \description{
-Backtracing segment borders from a simple 1-D segmentation
-with a \code{dpseg} recursion. This is implemented more
-efficiently in Rcpp and kept for documentation.
+Backtracing segment borders from a simple 1-D segmentation with a
+\code{dpseg} recursion. This is implemented more efficiently in
+Rcpp and kept for documentation, benchmarking and testing.
 }

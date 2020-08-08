@@ -2,7 +2,7 @@
 % Please edit documentation in R/dpseg.R
 \name{movie}
 \alias{movie}
-\title{Plots the segmentation by \code{\link{dpseg}} as a movie.}
+\title{Visualizes the \code{\link{dpseg}} segmentation recursion as a movie.}
 \usage{
 movie(dpseg, fix.ylim = TRUE, frames, delay = 0.1, repeat.last = 5,
   ylab = "scoring function", ylab2 = "y", xlab = "x", path,
@@ -43,14 +43,16 @@ convert can generate, e.g. "mpg" or "gif"}
 \item{...}{arguments passed to default \code{\link{plot}} function}
 }
 \description{
-Plots a movie of the calculation steps \code{j=1..N} of \eqn{S[j]}
-and \code{imax} to the active plot device or to a video file via a
-system call to Image Magick's \code{convert} (this likely only
-works on Linux systems with Image Magick installed and
-\code{convert} available in the \code{$PATH} environment
-variable). The argument \code{path} must be provided to generate an
-animated file, e.g. in \code{format="gif"} or \code{format="mpeg"}
-format.
+Generates a movie of the calculation steps \eqn{j=1,\dots,n} while
+looping through the recursion \eqn{S_j}. Plots are sent to the
+active plot device or, if \code{path} is specified, to a video file
+\code{<path>/<file.name>.<format>} via a system call to Image
+Magick's \code{convert}.
+Saving to a file likely only works on Linux systems with Image
+Magick installed and \code{convert} available in the \code{$PATH}
+environment variable. \code{format} are formats available for
+\code{convert}, eg. \code{format="gif"} or \code{format="mpeg"}.
+See the \code{vignette("dpseg")} for details on the movie..
 }
 \examples{
 
@@ -58,7 +60,7 @@ format.
 segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, store.matrix=TRUE)
 
 ## View the algorithm in action:
-movie(segs, delay=0)
+movie(segs, delay=0, path=tempdir())
 
 ## NOTE: if Image Magick's convert is installed you can set the path
 ## option to save the movie as <path>/<file.name>.<format>, where format

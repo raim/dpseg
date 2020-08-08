@@ -9,7 +9,7 @@
 \arguments{
 \item{x}{result object returned by function \code{\link{dpseg}}}
 
-\item{...}{further argument to \code{print.data.frame}}
+\item{...}{further arguments to \code{print.data.frame}}
 }
 \description{
 Print method for linear segmentation result from \code{\link{dpseg}}.

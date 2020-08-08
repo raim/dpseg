@@ -21,7 +21,7 @@ Returns a double, variance of residuals of a spline fit
 }
 \description{
 P should be in the range of expected variances. To find a good
-initial estimate for P, the data is smoothed by \code{\link{smooth.spline}}
+initial estimate for P, the data is smoothed by \code{smooth.spline}
 and the variance of residuals reported.
 }
 \examples{

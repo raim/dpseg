@@ -17,7 +17,10 @@
 
 \item{...}{arguments passed to default \code{\link{plot}} function}
 }
+\value{
+Silently returns the \code{x$segments} table , with color values
+added if they were missing in the input.
+}
 \description{
-Returns \code{xy.coords} for the linear segmentation
-of a curve by \code{\link{dpseg}}.
+Plot function for linear segmentation result from \code{\link{dpseg}}.
 }

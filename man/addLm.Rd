@@ -16,11 +16,11 @@ addLm(dpseg, x, y)
 \item{y}{original y-data used}
 }
 \value{
-Returns the input \code{dpseg} object, but with original
-    \code{xy} data and \code{fit} results from a linear regression
-    with base R (\code{lm(y~x)}) added to the results and linear
-    regression coefficient and goodness of fit meaurs in the main
-    \code{segments} results item.
+Returns the input \code{dpseg} object or segment table, but
+    with original \code{xy} data and \code{fit} results from a
+    linear regression with base R (\code{lm(y~x)}) added to the
+    results and linear regression coefficient and goodness of fit
+    meaurs in the main \code{segments} table.
 }
 \description{
 add linear regression data to \code{dpseg}

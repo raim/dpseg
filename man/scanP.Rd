@@ -18,8 +18,8 @@ scanP(x, y, P, var = TRUE, use.matrix = TRUE, plot = TRUE,
 segments to output (save time by \code{var=FALSE})}
 
 \item{use.matrix}{use the stored scoring function matrix for more
-efficient scans; set this to \code{FALSE} if you run into memory
-problems}
+efficient scans; set this to \code{FALSE} if you run into
+memory problems}
 
 \item{plot}{plot results}
 
@@ -29,14 +29,14 @@ problems}
 }
 \value{
 Returns a matrix with the penalties P in the first column,
-the number of segments in the second column and the median of variances
-in the third column.
+    the number of segments in the second column and the median of
+    variances in the third column.
 }
 \description{
-This runs \code{\link{dpseg}} for different values of the penalty
-parameter \code{P} and returns a matrix with two columns, the used
-\code{P} values and the resulting number of segments and
-(optionally) the median of segment variance of residuals.
+Runs the \code{\link{dpseg}} recursion for different values of the
+penalty parameter \code{P} and returns a matrix with the used
+\code{P} values, the resulting number of segments and (optionally)
+the median of segment variance of residuals.
 }
 \examples{
 x <- oddata$Time

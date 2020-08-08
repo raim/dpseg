@@ -11,18 +11,19 @@ sgtable(ends, starts, jumps = TRUE)
 
 \item{starts}{integer vector of segment starts}
 
-\item{jumps}{same parameter as passed to recursion function, allowing
-for discontinous jumps (TRUE) or enforcing joint segments (FALSE)}
+\item{jumps}{same parameter as passed to recursion function,
+allowing for discontinous jumps (TRUE) or enforcing joint
+segments (FALSE)}
 }
 \value{
 a table with segment \code{start} and \code{end} columns
 }
 \description{
-constructs a segment table from segment ends returned
-by \code{dpseg} backtracing functions \code{\link{backtrace_r}}
-and \code{backtrace_c}. Correct segment starts require
-to know whether segment recursion was run with the \code{jumps}
-option, ie. whether segments are joint (\code{jumps=FALSE} or not
-\code{jumps=TRUE}. In joint segments segment borders are part
-of both left and right segments.
+Constructs a segment table from segment ends (\code{imax}) returned
+by \code{\link{dpseg}} backtracing functions
+\code{\link{backtrace_r}} and \code{backtrace_c}. Correct segment
+break-points require to know whether segment recursion was run with
+the \code{jumps} option of \code{\link{dpseg}}. In joint segments
+(\code{jumps=FALSE}) segment borders are part of both left and
+right segments.
 }
