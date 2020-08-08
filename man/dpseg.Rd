@@ -73,13 +73,13 @@ Returns a list object of class \code{dpseg} (with
 \describe{
 \item{segments:}{main result table: a \code{data.frame} that lists the start and end x-values of the segments, the start and end indices  (i,j) in the data vectors, the linear regression coefficients and goodness-of-fit measures for the segments (intercept, slope, r-squared, variance of residuals). If \code{dpseg} was called with a pre-calculated scoring matrix, the table only contains start and end indices i,j. If option \code{add.lm=TRUE} or the result object was sent through function \code{\link{addLm}} the table additionally contains results from R's \code{lm}, indicated by an ".lm" suffix.}
 \item{S:}{results of the recursion, ie. \eqn{S_j} in above equation.}
-\item{imax:}{vector \eqn{j=1,...,n}, storing the \eqn{i_{max}} that yielded \eqn{S_j}, ie., the sole input for the backtracing function}
-\item{values:}{linear regression coefficients and measures for the segment ending at $j$ and starting at $i_j$ at \eqn{i_{max}(j)} vector. Only present if \code{store.valus=TRUE}.}
+\item{imax:}{vector \eqn{j=1,\dots,n}, storing the \eqn{i_{max}} that yielded \eqn{S_j}, ie., the sole input for the backtracing function.}
+\item{values:}{linear regression coefficients and measures for the segment ending at \eqn{j} and starting at \eqn{i_{max}(j)}. Only present if \code{store.valus=TRUE}.}
 \item{SCR:}{scoring function matrix \eqn{SCR_{i,j} = score(i,j)} where positions j are the columns and i the rows; a banded matrix with non-NA values between \eqn{i\le j-minl} and \eqn{i\ge j-maxl}. Note, that this matrix can be re-used in subsequent calls as \code{dpseg(y=previous$SCR)} which runs much faster and allows to efficiently scan for alternative parameters. Only present if \code{store.matrix=TRUE}.}
-\item{fits:}{result objects from \code{lm}. Only present if \code{add.lm=TRUE}}
-\item{traceback:}{result of the call to the backtracing function: ends of the segments}
-\item{xy:}{original x/y data (xy.coords)}
-\item{removed:}{index of NA/Inf values that were removed before running the alorithm}
+\item{fits:}{result objects from \code{lm}. Only present if \code{add.lm=TRUE}.}
+\item{traceback:}{result of the call to the backtracing function: ends of the segments.}
+\item{xy:}{original x/y data (xy.coords).}
+\item{removed:}{index of NA/Inf values that were removed before running the alorithm.}
 \item{parameters:}{used parameters \code{P}, \code{jumps}, \code{maxl} and \code{minl}.}
 }
 }
