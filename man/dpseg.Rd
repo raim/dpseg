@@ -88,7 +88,7 @@ returns a list object of class \code{dpseg} (with
 forward dynamic programming recursion:
 \deqn{S[j] = max(S[i-jumps] + score(i,j) -P)}  where
 score is a measure of the goodnes of the fit of a linear
-regression (equiv. to \code{lm(y~x)}) between data points i and j,
+regression (equiv. to \code{lm(y~x)}) between data points \eqn{i<j},
 \code{P} is a break-point penality that implicitly regulates the number of
 segments (higher P: longer segments), and \code{jumps==1} allows
 for disjoint segments.  Additionally \code{minl} and \code{maxl}

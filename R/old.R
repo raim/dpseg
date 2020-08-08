@@ -181,12 +181,14 @@ fitseg_old <- function(x,y,segments, fitf=linregf) {
 
 #' inefficient \code{\link{dpseg}} implementation
 #'
+#' See  \code{\link{dpseg}} for a current version of this algorithm.
 #' Note: this was a first test implementation of the linear
 #' piecewise segmentation by a dynamic programming approach.
 #' This implementation is very slow, using R's \code{lm}
 #' \code{residuals.lm} and \code{var} functions. A much more efficient
 #' version, \code{\link{dpseg}}, calculates the variance of residuals of a
-#' linear regression analytically, and is implemented in \code{Rcpp}.
+#' linear regression incrementally while looping through the recursion, and
+#' is implemented in \code{Rcpp}.
 #' See there for details on the algorithm.
 #' This version is kept alive, since it is a more general implementation,
 #' allowing to test different regression and scoring functions by
@@ -216,6 +218,10 @@ fitseg_old <- function(x,y,segments, fitf=linregf) {
 #' \code{coef(obj)[1:2]} only for the result table)
 #' @param scoref function to calculate a score from the passed fit function
 #' @param verb print progress messages
+#' @return Returns a list of result structures very similar to the
+#' list of class "dpseg" returned by function \code{\link{dpseg}}, except
+#' for the name of the scoring function matrix, here: \code{EPS}. See
+#' \code{?dpseg} for detailed information on these structures.
 #' @examples
 #' \donttest{
 #'
@@ -230,11 +236,7 @@ fitseg_old <- function(x,y,segments, fitf=linregf) {
 #' ## plot results
 #' plot(Sj, delog=TRUE, log="y")
 #' 
-#' ## predict method
-#' ## plot(predict(Sj), type="l") # TODO - fix for dpseg_old?
-#' 
-#' ## view the algorithm in action, use file.name to save as <file.name>.mpeg
-#' ## movie(Sj, delay=0) # TODO - fix for dpseg_old?
+#' ## NOTE: predict method & movie function do not work for dpseg_old
 #' }
 #' @export
 dpseg_old <- function(x, y, minl, maxl=length(x), P=0, EPS, store.matrix=FALSE,

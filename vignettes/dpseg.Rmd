@@ -535,7 +535,7 @@ Segmentation by dynamic programming:
   version in [@Lemire2006],
 * The `RcppDynProg` R package [@Mount2019] follows a very similar approach to
   `dpseg`, see https://cran.r-project.org/package=RcppDynProg and
-  https://win-vector.com/2018/12/introducing-rcppdynprog/ ,
+  https://win-vector.com/2018/12/31/introducing-rcppdynprog/ ,
 * Similarity-based segmentation of multi-dimensional signal by dynamic
   programming [@Machne2017] is implemented with time-series clustering-based
   similarities in the R package https://cran.r-project.org/package=segmenTier.
