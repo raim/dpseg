@@ -11,22 +11,23 @@ dpseg(x, y, maxl, jumps = FALSE, P = 0, minl = 3, S0 = 1,
   store.matrix = FALSE, add.lm = FALSE, recursion, backtrace, ...)
 }
 \arguments{
-\item{x}{x-values}
+\item{x}{x-values, not used if \code{y} is a scoring function matrix}
 
-\item{y}{y-values or a pre-calculated scoring matrix}
+\item{y}{y-values, or a pre-calculated scoring function matrix
+\eqn{S[i,j]} (eg. from a previous run of \code{dpseg}), see "Values" below
+for details on the structure of the scoring function matrix.}
 
-\item{maxl}{maximal segment length}
+\item{maxl}{maximal segment length, \eqn{i\ge j-maxl}}
 
-\item{jumps}{allow for discontinous jumps (\code{TRUE,
-score(i+1,j)}) or enforcing joint segments (\code{FALSE,
-score(i,j)})}
+\item{jumps}{allow for jumps between segments, if \code{TRUE} segment ends
+are 1 index left of the segment starts}
 
-\item{P}{jump penalty, increase to get longer segments with lower
+\item{P}{break-point penalty, increase to get longer segments with lower
 scores (eg. higher residual variance)}
 
-\item{minl}{minimal segment length}
+\item{minl}{minimal segment length, \eqn{i\le j-minl}}
 
-\item{S0}{initialization of S[0], high to avoid length 1 cutoffs at
+\item{S0}{initialization of \eqn{S[0]}, high to avoid length 1 cutoffs at
 start}
 
 \item{type}{type of scoring function: available are "var" for
@@ -40,7 +41,7 @@ details.}
 
 \item{move}{logical indicating whether move is required in
 backtracing, required for the alternative recursion
-\code{S[i]+score(i+1,j)} (obsolete!)}
+\eqn{S[i]+score(i+1,j)}}
 
 \item{store.values}{store scoring values (linear regression
 results)}
@@ -70,34 +71,30 @@ returns a list object of class \code{dpseg} (with
     additional data calculated and used by the algorithm are also
     returned.
 \describe{
-\item{S}{results of the recursion, ie. \code{S_j} in above equation.}
-\item{imax}{position \code{i} that yielded \code{S_j}}
-\item{values}{linear regression coefficients and measures for the segment ending this position and starting at the correspoding value in the \code{imax} vector. Present only if \code{store.valus=TRUE}.}
-\item{SCR}{scoring function values from position i () to j (). Present only if \code{store.matrix=TRUE}.}
-\item{traceback}{result of the call to the backtracing function: ends of the segments}
-\item{segments}{main result table: ...}
-\item{xy}{original x/y data (xy.coords)}
-\item{removed}{index of NA/Inf values that were removed before running the alorithm}
-\item{parameters}{parameters with which the algorithm was run:\code{P}, \code{jumps}, \code{maxl}, \code{minl}.}
+\item{segments:}{main result table: a \code{data.frame} that lists the start and end x-values of the segments, the start and end indices  (i,j) in the data vectors, the linear regression coefficients and goodness-of-fit measures for the segments (intercept, slope, r-squared, variance of residuals). If \code{dpseg} was called with a pre-calculated scoring matrix, the table only contains start and end indices i,j. If option \code{add.lm=TRUE} or the result object was sent through function \code{\link{addLm}} the table additionally contains results from R's \code{lm}, indicated by an ".lm" suffix.}
+\item{S:}{results of the recursion, ie. \eqn{S_j} in above equation.}
+\item{imax:}{position \code{i} that yielded \eqn{S_j}}
+\item{values:}{linear regression coefficients and measures for the segment ending this position and starting at the correspoding value in the \code{imax} vector. Only present if \code{store.valus=TRUE}.}
+\item{SCR:}{scoring function matrix \eqn{S[i,j]}, \eqn{score(i,j)} where positions j are the columns and i the rows; a banded matrix with non-NA values between \eqn{i\le j-minl} and \eqn{i\ge j-maxl}. Note, that this matrix can be re-used in subsequent calls as \code{dpseg(y=previous$SCR)} which runs much faster and allows to efficiently scan for alternative parameters. Only present if \code{store.matrix=TRUE}.}
+\item{fits:}{result objects from \code{lm}. Only present if \code{add.lm=TRUE}}
+\item{traceback:}{result of the call to the backtracing function: ends of the segments}
+\item{xy:}{original x/y data (xy.coords)}
+\item{removed:}{index of NA/Inf values that were removed before running the alorithm}
+\item{parameters:}{parameters with which the algorithm was run:\code{P}, \code{jumps}, \code{maxl}, \code{minl}.}
 }
 }
 \description{
-Solves
-\code{S_j = max_{j-maxl < i <= j-minl} S_i + fitscore(i+1,j) - P}, with
-fitscore: -variance of residuals of a linear regression from i+1 to j, and
-P: a jump penality that implicitly regulates length.
-
 \code{dpseg} will split a curve into linear segments by a straight
-forward dynamic programming recursion: \deqn{S_j = max (S_{i-jumps}
-+ score(i,j) - P)}{S[j] = max(S[i-jumps] + score(i,j) -P)}.  where
-the fitscore is, a measure of the goodnes of the fit of a linear
-regression \code{y~x} from data points i to j, \code{P} is a
-break-point penality that implicitly regulates the number of
+forward dynamic programming recursion:
+\deqn{S[j] = max(S[i-jumps] + score(i,j) -P)}  where
+score is a measure of the goodnes of the fit of a linear
+regression (equiv. to \code{lm(y~x)}) between data points i and j,
+\code{P} is a break-point penality that implicitly regulates the number of
 segments (higher P: longer segments), and \code{jumps==1} allows
 for disjoint segments.  Additionally \code{minl} and \code{maxl}
-specify minimal and maximal lengths of segments, where the latter
-allows to significantly decrease memory usage when the data is much
-longer then the expected segment length.
+specify minimal (\eqn{i\le j-minl}) and maximal (\eqn{i\ge j-maxl})
+lengths of segments, where the latter allows to significantly decrease
+memory usage when the data is much longer then the expected segment length.
 }
 \details{
 See the \code{vignette("dpseg")} for the theory and details on the
@@ -119,19 +116,12 @@ segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, verb=1)
 ## inspect resulting segments
 print(segs)
 
-## plot results
+## plot results (also see the movie method)
 plot(segs, delog=TRUE, log="y")
 
 ## predict method
 plot(predict(segs), type="l")
 
-## View the algorithm in action, set the path to save as
-## <path>/<file.name>.<format>, where format can be "gif" or "mpeg" or else,
-## depending on your Image Magick installation.
-## NOTE: requires that dpseg had been run with store.matrix=TRUE
-segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, store.matrix=TRUE)
-movie(segs, delay=0)
- 
 }
 \author{
 Rainer Machne \email{machne@hhu.de}, Peter F. Stadler \email{studla@bioinf.uni-leipzig.de}

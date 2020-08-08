@@ -3,10 +3,10 @@
 #' @name dpseg
 #' @author Rainer Machne \email{machne@hhu.de}, Peter F. Stadler \email{studla@bioinf.uni-leipzig.de}
 #' 
-#' @description Solves
-#' \code{S_j = max_{j-maxl < i <= j-minl} S_i + fitscore(i+1,j) - P}, with
-#' fitscore: -variance of residuals of a linear regression from i+1 to j, and
-#' P: a jump penality that implicitly regulates length.
+## @description Solves
+## \code{S_j = max_{j-maxl < i <= j-minl} S_i + fitscore(i+1,j) - P}, with
+## fitscore: -variance of residuals of a linear regression from i+1 to j, and
+## P: a jump penality that implicitly regulates length.
 #' @section Dependencies: The package strictly depends only on \code{RcppEigen}.
 #' All other dependencies are usually present in a
 #' basic installation (\code{stats}, \code{graphics}, \code{grDevices}).
@@ -95,30 +95,31 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #' dynamic-programming based linear segmentation
 #' 
 #' \code{dpseg} will split a curve into linear segments by a straight
-#' forward dynamic programming recursion: \deqn{S_j = max (S_{i-jumps}
-#' + score(i,j) - P)}{S[j] = max(S[i-jumps] + score(i,j) -P)}.  where
-#' the fitscore is, a measure of the goodnes of the fit of a linear
-#' regression \code{y~x} from data points i to j, \code{P} is a
-#' break-point penality that implicitly regulates the number of
+#' forward dynamic programming recursion:
+#' \deqn{S[j] = max(S[i-jumps] + score(i,j) -P)}  where
+#' score is a measure of the goodnes of the fit of a linear
+#' regression (equiv. to \code{lm(y~x)}) between data points i and j,
+#' \code{P} is a break-point penality that implicitly regulates the number of
 #' segments (higher P: longer segments), and \code{jumps==1} allows
 #' for disjoint segments.  Additionally \code{minl} and \code{maxl}
-#' specify minimal and maximal lengths of segments, where the latter
-#' allows to significantly decrease memory usage when the data is much
-#' longer then the expected segment length.
+#' specify minimal (\eqn{i\le j-minl}) and maximal (\eqn{i\ge j-maxl})
+#' lengths of segments, where the latter allows to significantly decrease
+#' memory usage when the data is much longer then the expected segment length.
 #'
 #' See the \code{vignette("dpseg")} for the theory and details on the
 #' choice of scoring functions and selection of the penalty parameter
 #' P.
-#' @param x x-values
-#' @param y y-values or a pre-calculated scoring matrix
-#' @param maxl maximal segment length
-#' @param minl minimal segment length
-#' @param jumps allow for discontinous jumps (\code{TRUE,
-#'     score(i+1,j)}) or enforcing joint segments (\code{FALSE,
-#'     score(i,j)})
-#' @param P jump penalty, increase to get longer segments with lower
+#' @param x x-values, not used if \code{y} is a scoring function matrix
+#' @param y y-values, or a pre-calculated scoring function matrix
+#' \eqn{S[i,j]} (eg. from a previous run of \code{dpseg}), see "Values" below
+#' for details on the structure of the scoring function matrix.
+#' @param maxl maximal segment length, \eqn{i\ge j-maxl}
+#' @param minl minimal segment length, \eqn{i\le j-minl}
+#' @param jumps allow for jumps between segments, if \code{TRUE} segment ends
+#' are 1 index left of the segment starts
+#' @param P break-point penalty, increase to get longer segments with lower
 #'     scores (eg. higher residual variance)
-#' @param S0 initialization of S[0], high to avoid length 1 cutoffs at
+#' @param S0 initialization of \eqn{S[0]}, high to avoid length 1 cutoffs at
 #'     start
 #' @param type type of scoring function: available are "var" for
 #'     "variance of residuals", "cor" for Pearson correlation, or "r2"
@@ -133,7 +134,7 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #'     segments; may save memory/speed if \code{store.values==FALSE}
 #' @param move logical indicating whether move is required in
 #'     backtracing, required for the alternative recursion
-#'     \code{S[i]+score(i+1,j)} (obsolete!)
+#'     \eqn{S[i]+score(i+1,j)}
 #' @param recursion internal recursion function to be used for
 #'     segmentation, mostly for debugging and development , and may be
 #'     required to test novel scoring functions \code{scoref}
@@ -150,12 +151,13 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #'     additional data calculated and used by the algorithm are also
 #'     returned.
 #' \describe{
-#' \item{S:}{results of the recursion, ie. \code{S_j} in above equation.}
-#' \item{imax:}{position \code{i} that yielded \code{S_j}}
-#' \item{values:}{linear regression coefficients and measures for the segment ending this position and starting at the correspoding value in the \code{imax} vector. Present only if \code{store.valus=TRUE}.}
-#' \item{SCR:}{scoring function values from position i () to j (). Present only if \code{store.matrix=TRUE}.}
+#' \item{segments:}{main result table: a \code{data.frame} that lists the start and end x-values of the segments, the start and end indices  (i,j) in the data vectors, the linear regression coefficients and goodness-of-fit measures for the segments (intercept, slope, r-squared, variance of residuals). If \code{dpseg} was called with a pre-calculated scoring matrix, the table only contains start and end indices i,j. If option \code{add.lm=TRUE} or the result object was sent through function \code{\link{addLm}} the table additionally contains results from R's \code{lm}, indicated by an ".lm" suffix.}
+#' \item{S:}{results of the recursion, ie. \eqn{S_j} in above equation.}
+#' \item{imax:}{position \code{i} that yielded \eqn{S_j}}
+#' \item{values:}{linear regression coefficients and measures for the segment ending this position and starting at the correspoding value in the \code{imax} vector. Only present if \code{store.valus=TRUE}.}
+#' \item{SCR:}{scoring function matrix \eqn{S[i,j]}, \eqn{score(i,j)} where positions j are the columns and i the rows; a banded matrix with non-NA values between \eqn{i\le j-minl} and \eqn{i\ge j-maxl}. Note, that this matrix can be re-used in subsequent calls as \code{dpseg(y=previous$SCR)} which runs much faster and allows to efficiently scan for alternative parameters. Only present if \code{store.matrix=TRUE}.}
+#' \item{fits:}{result objects from \code{lm}. Only present if \code{add.lm=TRUE}}
 #' \item{traceback:}{result of the call to the backtracing function: ends of the segments}
-#' \item{segments:}{main result table: ...}
 #' \item{xy:}{original x/y data (xy.coords)}
 #' \item{removed:}{index of NA/Inf values that were removed before running the alorithm}
 #' \item{parameters:}{parameters with which the algorithm was run:\code{P}, \code{jumps}, \code{maxl}, \code{minl}.}
@@ -169,19 +171,12 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #' ## inspect resulting segments
 #' print(segs)
 #' 
-#' ## plot results
+#' ## plot results (also see the movie method)
 #' plot(segs, delog=TRUE, log="y")
 #' 
 #' ## predict method
 #' plot(predict(segs), type="l")
 #' 
-#' ## View the algorithm in action, set the path to save as
-#' ## <path>/<file.name>.<format>, where format can be "gif" or "mpeg" or else,
-#' ## depending on your Image Magick installation.
-#' ## NOTE: requires that dpseg had been run with store.matrix=TRUE
-#' segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, store.matrix=TRUE)
-#' movie(segs, delay=0)
-#'  
 #' @export
 dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
                   type="var", scoref, verb=1, move, 
@@ -419,7 +414,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
 
     ## add matrix and segments to results
     Sj[["traceback"]] <- ends
-    Sj[["segments"]] <- segs
+    Sj[["segments"]] <- segs # main result table
 
     ## add original data, parameters and segment fits
     if ( "matrix" %in% class(y) ) Sj[["xy"]] <- list(x=x, y=y)
@@ -439,14 +434,37 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
 #' add linear regression data to \code{dpseg}
 #' objects or segment table.
 #'
-#' Calls \code{\link{lm}} for each segment and adds slope, intercept, r2 and
-#' variance of residuals to the segment table. This is useful
-#' when \code{dpseg} was called with alternative scoring functions
-#' or a scoring matrix, or with \code{store.values=FALSE} and
+#' Calls \code{\link{lm}} for each segment and adds slope, intercept,
+#' r2 and variance of residuals to the segment table. This is useful
+#' when \code{dpseg} was called with alternative scoring functions or
+#' a scoring matrix, or with \code{store.values=FALSE} and
 #' \code{add.lm=FALSE}.
-#' @param dpseg result object returned by function \code{\link{dpseg}} or simply a segment table with "start" and "end" indices
+#' @param dpseg result object (class "dpseg") returned by function
+#'     \code{\link{dpseg}} or simply a segment table with "start" and
+#'     "end" indices
 #' @param x original x-data used
 #' @param y original y-data used
+#' @return Returns the input \code{dpseg} object, but with original
+#'     \code{xy} data and \code{fit} results from a linear regression
+#'     with base R (\code{lm(y~x)}) added to the results and linear
+#'     regression coefficient and goodness of fit meaurs in the main
+#'     \code{segments} results item.
+#' @examples
+#'
+#' ## 1: run dpseg with store.matrix=TRUE to allow re-rung
+#' segs <- dpseg(x=oddata$Time, y=log(oddata$A3), store.matrix=TRUE)
+#'
+#' ## 2: run dpseg with score function matrix input
+#' segr <- dpseg(y=segs$SCR,  P=0.0001, verb=1)
+#'
+#' ## NOTE: only data indices i and j are provided in results
+#' print(segr)
+#' 
+#' ## 3: add original data and linear regression for segments
+#' ## NOTE: now also plot and predict methods work
+#' segr <- addLm(segr, x=oddata$Time, y=log(oddata$A3))
+#' print(segr)
+#' 
 #'@export
 addLm <- function(dpseg,x,y) {
     
@@ -560,6 +578,16 @@ print.dpseg <- function(x, ...) {
 #' @param object result object returned by function \code{\link{dpseg}}
 #' @param xout new x-values for which 
 #' @param ... passed on to the predict function for the fitted segments
+#' @return Returns predicted linear segments as x,y coordinates
+#' as \code{grDevices::xy.coords}.
+#' @examples
+#' x <- oddata$Time
+#' y <- log(oddata$A5)
+#' segs <- dpseg(x=x, y=y, P=0.0001)
+#' 
+#' ## predict method
+#' plot(x=x, y=y, pch=19, cex=.5)
+#' lines(predict(segs), col=2, lwd=2)
 #' @export
 predict.dpseg <- function(object, xout, ...) {
 
@@ -668,8 +696,8 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
 
 #' Plots the segmentation by \code{\link{dpseg}} as a movie.
 #'
-#' Plots a movie of the calculation steps \code{j=1..N} of \code{S_j}
-#' and \code{i_max} to the active plot device or to a video file via a
+#' Plots a movie of the calculation steps \code{j=1..N} of \eqn{S[j]}
+#' and \code{imax} to the active plot device or to a video file via a
 #' system call to Image Magick's \code{convert} (this likely only
 #' works on Linux systems with Image Magick installed and
 #' \code{convert} available in the \code{$PATH} environment
@@ -696,7 +724,17 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
 #' @param ylab2 right y-axis label, for the original data
 #' @param xlab x-axis label
 #' @param ... arguments passed to default \code{\link{plot}} function
-## @examples # \donttest{}
+#' @examples
+#' 
+#' ## NOTE: requires that dpseg is run with store.matrix=TRUE
+#' segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, store.matrix=TRUE)
+#' 
+#' ## View the algorithm in action:
+#' movie(segs, delay=0)
+#'
+#' ## NOTE: if Image Magick's convert is installed you can set the path
+#' ## option to save the movie as <path>/<file.name>.<format>, where format
+#' ## can be "gif", "mpeg" or else, depending on the Image Magick installation.
 #' @export
 movie <- function(dpseg, fix.ylim=TRUE, frames, delay=0.1, repeat.last=5, 
                   ylab="scoring function", ylab2="y", xlab="x",

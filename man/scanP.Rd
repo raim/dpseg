@@ -18,7 +18,7 @@ scanP(x, y, P, var = TRUE, use.matrix = TRUE, plot = TRUE,
 segments to output (save time by \code{var=FALSE})}
 
 \item{use.matrix}{use the stored scoring function matrix for more
-efficient scan; set this to \code{FALSE} if you run into memory
+efficient scans; set this to \code{FALSE} if you run into memory
 problems}
 
 \item{plot}{plot results}
@@ -27,9 +27,20 @@ problems}
 
 \item{...}{parameters for \code{\link{dpseg}} (except \code{P})}
 }
+\value{
+Returns a matrix with the penalties P in the first column,
+the number of segments in the second column and the median of variances
+in the third column.
+}
 \description{
 This runs \code{\link{dpseg}} for different values of the penalty
 parameter \code{P} and returns a matrix with two columns, the used
 \code{P} values and the resulting number of segments and
 (optionally) the median of segment variance of residuals.
+}
+\examples{
+x <- oddata$Time
+y <- log(oddata$A5)
+par(mai=c(par("mai")[1:3], par("mai")[2])) # to show right axis
+sp <- scanP(x=x, y=y, P=seq(-.01,.1,length.out=50), plot=TRUE)
 }

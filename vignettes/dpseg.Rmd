@@ -365,8 +365,10 @@ matrix $\mathbf{S}_{ij}$ as argument `y` (instead of a numeric
 vector).
 
 For example, we can use the scoring matrix generated above (stored due
-to option `store.matrix=TRUE`) and test different parameters $P$, $\jump$,
-$\lmin$ and $\lmax$ (section \@ref(theory)).
+to option `store.matrix=TRUE`) and test different parameters $P$,
+$\jump$, $\lmin'>\lmin$ and $\lmax'<\lmax$ more efficiently (section
+\@ref(benchmarking)). This approach is also used in the `scanP`
+function (section \@ref(selectp)).
 
 ```{r precalcmatrix}
 ## use the scoring matrix from previous run for generic recursion,
@@ -533,7 +535,7 @@ Segmentation by dynamic programming:
   version in [@Lemire2006],
 * The `RcppDynProg` R package [@Mount2019] follows a very similar approach to
   `dpseg`, see https://cran.r-project.org/package=RcppDynProg and
-  https://www.win-vector.com/blog/2018/12/introducing-rcppdynprog/ ,
+  https://win-vector.com/2018/12/introducing-rcppdynprog/ ,
 * Similarity-based segmentation of multi-dimensional signal by dynamic
   programming [@Machne2017] is implemented with time-series clustering-based
   similarities in the R package https://cran.r-project.org/package=segmenTier.

@@ -2,7 +2,7 @@
 % Please edit documentation in R/scans.R
 \name{estimateP}
 \alias{estimateP}
-\title{Estimate a good value for penalty P}
+\title{Estimate a starting value for penalty P.}
 \usage{
 estimateP(x, y, plot = FALSE, ...)
 }
@@ -15,8 +15,18 @@ estimateP(x, y, plot = FALSE, ...)
 
 \item{...}{parameters for \code{\link{smooth.spline}}}
 }
+\value{
+Returns a double, variance of residuals of a spline fit
+(\code{var(smooth.spline(x,y, ...)$y -y)})
+}
 \description{
 P should be in the range of expected variances. To find a good
 initial estimate for P, the data is smoothed by \code{\link{smooth.spline}}
 and the variance of residuals reported.
+}
+\examples{
+x <- oddata$Time
+y <- log(oddata$A5)
+p <- estimateP(x=x, y=y, plot=TRUE)
+plot(dpseg(x=x, y=y, jumps=TRUE, P=round(p,3)))
 }

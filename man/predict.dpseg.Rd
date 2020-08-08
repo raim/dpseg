@@ -13,7 +13,20 @@
 
 \item{...}{passed on to the predict function for the fitted segments}
 }
+\value{
+Returns predicted linear segments as x,y coordinates
+as \code{grDevices::xy.coords}.
+}
 \description{
 Returns \code{xy.coords} for the piecewise linear segmentation
 of a curve by \code{\link{dpseg}}.
+}
+\examples{
+x <- oddata$Time
+y <- log(oddata$A5)
+segs <- dpseg(x=x, y=y, P=0.0001)
+
+## predict method
+plot(x=x, y=y, pch=19, cex=.5)
+lines(predict(segs), col=2, lwd=2)
 }

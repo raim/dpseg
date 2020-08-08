@@ -43,12 +43,24 @@ convert can generate, e.g. "mpg" or "gif"}
 \item{...}{arguments passed to default \code{\link{plot}} function}
 }
 \description{
-Plots a movie of the calculation steps \code{j=1..N} of \code{S_j}
-and \code{i_max} to the active plot device or to a video file via a
+Plots a movie of the calculation steps \code{j=1..N} of \eqn{S[j]}
+and \code{imax} to the active plot device or to a video file via a
 system call to Image Magick's \code{convert} (this likely only
 works on Linux systems with Image Magick installed and
 \code{convert} available in the \code{$PATH} environment
 variable). The argument \code{path} must be provided to generate an
 animated file, e.g. in \code{format="gif"} or \code{format="mpeg"}
 format.
+}
+\examples{
+
+## NOTE: requires that dpseg is run with store.matrix=TRUE
+segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, store.matrix=TRUE)
+
+## View the algorithm in action:
+movie(segs, delay=0)
+
+## NOTE: if Image Magick's convert is installed you can set the path
+## option to save the movie as <path>/<file.name>.<format>, where format
+## can be "gif", "mpeg" or else, depending on the Image Magick installation.
 }

@@ -6,8 +6,8 @@
 \title{Total read-count from an RNA-seq experiment experiment (unpublished)}
 \format{A data frame with columns:
 \describe{
-\item{position}{genomic position}
-\item{readcount}{RNA-seq read-counts}
+\item{position:}{genomic position}
+\item{readcount:}{RNA-seq read-counts}
 }}
 \source{
 Douglas B. Murray, Rainer Machne

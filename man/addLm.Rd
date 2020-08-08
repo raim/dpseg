@@ -7,20 +7,46 @@
 addLm(dpseg, x, y)
 }
 \arguments{
-\item{dpseg}{result object returned by function \code{\link{dpseg}} or simply a segment table with "start" and "end" indices}
+\item{dpseg}{result object (class "dpseg") returned by function
+\code{\link{dpseg}} or simply a segment table with "start" and
+"end" indices}
 
 \item{x}{original x-data used}
 
 \item{y}{original y-data used}
+}
+\value{
+Returns the input \code{dpseg} object, but with original
+    \code{xy} data and \code{fit} results from a linear regression
+    with base R (\code{lm(y~x)}) added to the results and linear
+    regression coefficient and goodness of fit meaurs in the main
+    \code{segments} results item.
 }
 \description{
 add linear regression data to \code{dpseg}
 objects or segment table.
 }
 \details{
-Calls \code{\link{lm}} for each segment and adds slope, intercept, r2 and
-variance of residuals to the segment table. This is useful
-when \code{dpseg} was called with alternative scoring functions
-or a scoring matrix, or with \code{store.values=FALSE} and
+Calls \code{\link{lm}} for each segment and adds slope, intercept,
+r2 and variance of residuals to the segment table. This is useful
+when \code{dpseg} was called with alternative scoring functions or
+a scoring matrix, or with \code{store.values=FALSE} and
 \code{add.lm=FALSE}.
+}
+\examples{
+
+## 1: run dpseg with store.matrix=TRUE to allow re-rung
+segs <- dpseg(x=oddata$Time, y=log(oddata$A3), store.matrix=TRUE)
+
+## 2: run dpseg with score function matrix input
+segr <- dpseg(y=segs$SCR,  P=0.0001, verb=1)
+
+## NOTE: only data indices i and j are provided in results
+print(segr)
+
+## 3: add original data and linear regression for segments
+## NOTE: now also plot and predict methods work
+segr <- addLm(segr, x=oddata$Time, y=log(oddata$A3))
+print(segr)
+
 }

@@ -1,8 +1,8 @@
 ### EXPERIMENTAL: parameter estimation and scans
 
 ## estimate good range for P, when using variance of residuals,
-## NOTE: takeing 1/100 of this worked for OD4 data from 20200629_topA
-#' Estimate a good value for penalty P
+## NOTE: taking 1/100 of this worked for OD4 data from 20200629_topA
+#' Estimate a starting value for penalty P.
 #'
 #' P should be in the range of expected variances. To find a good
 #' initial estimate for P, the data is smoothed by \code{\link{smooth.spline}}
@@ -11,6 +11,13 @@
 #' @param y y-values
 #' @param plot plot the \code{\link{smooth.spline}}
 #' @param ... parameters for \code{\link{smooth.spline}}
+#' @return Returns a double, variance of residuals of a spline fit
+#' (\code{var(smooth.spline(x,y, ...)$y -y)})
+#' @examples
+#' x <- oddata$Time
+#' y <- log(oddata$A5)
+#' p <- estimateP(x=x, y=y, plot=TRUE)
+#' plot(dpseg(x=x, y=y, jumps=TRUE, P=round(p,3)))
 #' @export
 estimateP <- function(x, y, plot=FALSE, ...) {
     rm <- is.na(y)|is.infinite(y)
@@ -36,11 +43,19 @@ estimateP <- function(x, y, plot=FALSE, ...) {
 #' @param var add the median of the variances of residuals of all
 #'     segments to output (save time by \code{var=FALSE})
 #' @param use.matrix use the stored scoring function matrix for more
-#'     efficient scan; set this to \code{FALSE} if you run into memory
+#'     efficient scans; set this to \code{FALSE} if you run into memory
 #'     problems
 #' @param plot plot results
 #' @param verb print progress messages
 #' @param ... parameters for \code{\link{dpseg}} (except \code{P})
+#' @return Returns a matrix with the penalties P in the first column,
+#' the number of segments in the second column and the median of variances
+#' in the third column.
+#' @examples
+#' x <- oddata$Time
+#' y <- log(oddata$A5)
+#' par(mai=c(par("mai")[1:3], par("mai")[2])) # to show right axis
+#' sp <- scanP(x=x, y=y, P=seq(-.01,.1,length.out=50), plot=TRUE)
 #'@export
 scanP <- function(x, y, P, var=TRUE,
                   use.matrix=TRUE, plot=TRUE, verb=TRUE, ...) {
