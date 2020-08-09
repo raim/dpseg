@@ -622,8 +622,8 @@ print.dpseg <- function(x, ...) {
 #' \code{\link{dpseg}}.
 #' @param object result object returned by function
 #'     \code{\link{dpseg}}
-#' @param xout new x-values at which to predict \eqn{\hat{y}} # @param
-#... passed on to the predict function for the fitted segments
+#' @param xout new x-values at which to predict \eqn{\hat{y}}
+#' @param ... not used
 #' @return Returns predicted linear segments as x,y coordinates
 #'     (\code{grDevices::xy.coords}) at \code{xout}.
 #' @examples
@@ -635,7 +635,7 @@ print.dpseg <- function(x, ...) {
 #' plot(x=x, y=y, pch=19, cex=0.5)
 #' lines(predict(segs), col=2, lwd=2)
 #' @export
-predict.dpseg <- function(object, xout) {
+predict.dpseg <- function(object, xout, ...) {
 
     if ( missing(xout) )
         xout <- object$xy$x
