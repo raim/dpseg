@@ -2,21 +2,23 @@
 % Please edit documentation in R/dpseg.R
 \name{predict.dpseg}
 \alias{predict.dpseg}
-\title{Predicted values for linear segments calculated by \code{\link{dpseg}}.}
+\title{Predict method for `dpseg` segmentations}
 \usage{
 \method{predict}{dpseg}(object, xout)
 }
 \arguments{
-\item{object}{result object returned by function \code{\link{dpseg}}}
+\item{object}{result object returned by function
+\code{\link{dpseg}}}
 
-\item{xout}{new x-values at which to predict \eqn{\hat{y}}}
+\item{xout}{new x-values at which to predict \eqn{\hat{y}} # @param}
 }
 \value{
 Returns predicted linear segments as x,y coordinates
-(\code{grDevices::xy.coords}) at \code{xout}.
+    (\code{grDevices::xy.coords}) at \code{xout}.
 }
 \description{
-Predicted values for linear segments calculated by \code{\link{dpseg}}.
+Predicted values based on the data segmentation model from
+\code{\link{dpseg}}.
 }
 \examples{
 x <- oddata$Time

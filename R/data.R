@@ -3,7 +3,7 @@
 #' Escherichia coli growth curves.
 #'
 #' Optical density (OD) data from a 96-well microtiter plate experiment,
-#' growing Escherichia coli cells in M9 medium in a BMG Optima platereader
+#' growing Escherichia coli cells in M9 medium in a BMG Optima platereader.
 #' 
 #' @source Tom Rohr, Anna Behle, Rainer Machne, HHU Duesseldorf, 2018
 #' @format A data frame with the measurement time in column 1 and

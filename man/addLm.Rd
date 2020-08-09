@@ -3,7 +3,7 @@
 \name{addLm}
 \alias{addLm}
 \title{Adds linear regression data to \code{dpseg}
-objects or a table of segment borders.}
+results or a table of segment borders.}
 \usage{
 addLm(dpseg, x, y)
 }
@@ -24,11 +24,13 @@ Returns the input \code{dpseg} object or segment table, but
     meaurs in the main \code{segments} table.
 }
 \description{
-Calls \code{\link{lm}} for each segment and adds slope, intercept,
-r2 and variance of residuals to the segment table. This is useful
-when \code{dpseg} was called with alternative scoring functions or
-a scoring matrix, or with \code{store.values=FALSE} and
-\code{add.lm=FALSE}.
+\code{addLm} takes a segment table (with start/end columns) or a
+result object from code \code{\link{dpseg}}, calls base R function
+\code{\link{lm}} for each segment, and adds slope, intercept, r2 and
+variance of residuals to the segment table. This data is required
+for plot and predict method, eg.  when \code{dpseg} was called with
+a pre-calculated scoring matrix, or alternative scoring functions
+or recursion.
 }
 \examples{
 

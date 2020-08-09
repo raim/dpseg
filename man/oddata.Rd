@@ -16,6 +16,6 @@ oddata
 }
 \description{
 Optical density (OD) data from a 96-well microtiter plate experiment,
-growing Escherichia coli cells in M9 medium in a BMG Optima platereader
+growing Escherichia coli cells in M9 medium in a BMG Optima platereader.
 }
 \keyword{datasets}

@@ -12,7 +12,7 @@ movie(dpseg, fix.ylim = TRUE, frames, delay = 0.1, repeat.last = 5,
 \item{dpseg}{result object of class \code{\link{dpseg}} returned by
 function \code{\link{dpseg}}}
 
-\item{fix.ylim}{fix the y-axis of the \code{fitscore} function}
+\item{fix.ylim}{fix the y-axis of the \code{score} function}
 
 \item{frames}{x range to show as movie frames}
 
@@ -52,7 +52,7 @@ Saving to a file likely only works on Linux systems with Image
 Magick installed and \code{convert} available in the \code{$PATH}
 environment variable. \code{format} are formats available for
 \code{convert}, eg. \code{format="gif"} or \code{format="mpeg"}.
-See the \code{vignette("dpseg")} for details on the movie..
+See the \code{vignette("dpseg")} for details on the plotted data.
 }
 \examples{
 

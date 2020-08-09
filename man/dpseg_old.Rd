@@ -49,8 +49,7 @@ Returns a list of result structures very similar to the
 See  \code{\link{dpseg}} for a current version of this algorithm.
 Note: this was a first test implementation of the linear
 piecewise segmentation by a dynamic programming approach.
-This implementation is very slow, using R's \code{lm}
-\code{residuals.lm} and \code{var} functions. A much more efficient
+This implementation is very slow. A much more efficient
 version, \code{\link{dpseg}}, calculates the variance of residuals of a
 linear regression incrementally while looping through the recursion, and
 is implemented in \code{Rcpp}.

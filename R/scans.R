@@ -4,15 +4,18 @@
 ## NOTE: taking 1/100 of this worked for OD4 data from 20200629_topA
 #' Estimate a starting value for penalty P.
 #'
-#' P should be in the range of expected variances. To find a good
-#' initial estimate for P, the data is smoothed by \code{smooth.spline}
-#' and the variance of residuals reported.
+#' The break-point penalty P in a \code{\link{dpseg}} recursion,
+#' should be in the range of expected values of the scoring
+#' function. To find a good initial estimate for P when using the
+#' default scoring fuction (see \code{\link{dpseg}}), the data is
+#' smoothed by \code{smooth.spline} and the variance of residuals
+#' reported.
 #' @param x x-values
 #' @param y y-values
 #' @param plot plot the \code{\link{smooth.spline}}
 #' @param ... parameters for \code{\link{smooth.spline}}
 #' @return Returns a double, variance of residuals of a spline fit
-#' (\code{var(smooth.spline(x,y, ...)$y -y)})
+#'     (\code{var(smooth.spline(x,y, ...)$y -y)})
 #' @examples
 #' x <- oddata$Time
 #' y <- log(oddata$A5)

@@ -15,9 +15,8 @@ dpseg(x, y, maxl, jumps = FALSE, P = 0, minl = 3, S0 = 1,
 matrix}
 
 \item{y}{y-values, or a pre-calculated scoring function matrix
-\eqn{SCR_{i,j}} (eg. from a previous run of \code{dpseg}), see
-"Values" below for details on the structure of the scoring
-function matrix.}
+\eqn{SCR_{i,j}} (eg. from a previous run of \code{dpseg}). See
+section "Value" below for details on the structure \eqn{SCR_{i,j}}.}
 
 \item{maxl}{maximal segment length, \eqn{i\ge j-maxl}}
 

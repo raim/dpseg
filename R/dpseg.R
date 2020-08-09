@@ -4,8 +4,8 @@
 #' @author Rainer Machne \email{machne@hhu.de}, Peter F. Stadler \email{studla@bioinf.uni-leipzig.de}
 #' 
 ## @description Solves
-## \code{S_j = max_{j-maxl < i <= j-minl} S_i + fitscore(i+1,j) - P}, with
-## fitscore: -variance of residuals of a linear regression from i+1 to j, and
+## \code{S_j = max_{j-maxl < i <= j-minl} S_i + score(i+1,j) - P}, with
+## score: -variance of residuals of a linear regression from i+1 to j, and
 ## P: a jump penality that implicitly regulates length.
 #' @section Dependencies: The package strictly depends only on \code{RcppEigen}.
 #' All other dependencies are usually present in a
@@ -23,8 +23,9 @@ NULL # this just ends the global package documentation
 #' backtracing \code{dpseg} segment break-points
 #'
 #' Backtracing segment borders from the \code{imax} vector of a
-#' \code{\link{dpseg}} recursion. This is implemented more efficiently in
-#' Rcpp and kept for documentation, benchmarking and testing.
+#' \code{\link{dpseg}} recursion. This function is implemented more
+#' efficiently in Rcpp; the R code is kept for documentation,
+#' benchmarking and development.
 #' @param imax integer vector of segment borders as returned by
 #'     \code{dpseg} recursion functions
 #' @param jumps allwo discontinuous jumps: move 1 index position back,
@@ -115,9 +116,8 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #' @param x x-values, not used if \code{y} is a scoring function
 #'     matrix
 #' @param y y-values, or a pre-calculated scoring function matrix
-#'     \eqn{SCR_{i,j}} (eg. from a previous run of \code{dpseg}), see
-#'     "Values" below for details on the structure of the scoring
-#'     function matrix.
+#'     \eqn{SCR_{i,j}} (eg. from a previous run of \code{dpseg}). See
+#'     section "Value" below for details on the structure \eqn{SCR_{i,j}}.
 #' @param maxl maximal segment length, \eqn{i\ge j-maxl}
 #' @param minl minimal segment length, \eqn{i\le j-minl}
 #' @param jumps allow for jumps between segments, if \code{TRUE}
@@ -154,38 +154,55 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #'     (\code{data.frame}) of predicted segments in list object
 #'     \code{segments}. The original data, run parameters and
 #'     (optionally) additional data calculated and used by the
-#'     algorithm are also returned.  \describe{ \item{segments:}{main
-#'     result table: a \code{data.frame} that lists the start and end
-#'     x-values of the segments, the start and end indices (i,j) in
-#'     the data vectors, the linear regression coefficients and
-#'     goodness-of-fit measures for the segments (intercept, slope,
-#'     r-squared, variance of residuals). If \code{dpseg} was called
-#'     with a pre-calculated scoring matrix, the table only contains
-#'     start and end indices i,j. If option \code{add.lm=TRUE} or the
-#'     result object was sent through function \code{\link{addLm}} the
-#'     table additionally contains results from R's \code{lm},
-#'     indicated by an ".lm" suffix.}  \item{S:}{results of the
-#'     recursion, ie. \eqn{S_j} in above equation.}
-#'     \item{imax:}{vector \eqn{j=1,\dots,n}, storing the
-#'     \eqn{i_{max}} that yielded \eqn{S_j}, ie., the sole input for
-#'     the backtracing function.}  \item{values:}{linear regression
-#'     coefficients and measures for the segment ending at \eqn{j} and
-#'     starting at \eqn{i_{max}(j)}. Only present if
-#'     \code{store.valus=TRUE}.}  \item{SCR:}{scoring function matrix
-#'     \eqn{SCR_{i,j} = score(i,j)} where positions j are the columns
-#'     and i the rows; a banded matrix with non-NA values between
-#'     \eqn{i\le j-minl} and \eqn{i\ge j-maxl}. Note, that this matrix
-#'     can be re-used in subsequent calls as
-#'     \code{dpseg(y=previous$SCR)} which runs much faster and allows
-#'     to efficiently scan for alternative parameters. Only present if
-#'     \code{store.matrix=TRUE}.}  \item{fits:}{result objects from
-#'     \code{lm}. Only present if \code{add.lm=TRUE}.}
-#'     \item{traceback:}{result of the call to the backtracing
-#'     function: ends of the segments.}  \item{xy:}{original x/y data
-#'     (xy.coords).}  \item{removed:}{index of NA/Inf values that were
-#'     removed before running the alorithm.}  \item{parameters:}{used
-#'     parameters \code{P}, \code{jumps}, \code{maxl} and
-#'     \code{minl}.}  }
+#'     algorithm are also returned.
+#'
+#' \describe{
+#'
+#' \item{segments:}{main result table: a \code{data.frame} that lists
+#'     the start and end x-values of the segments, the start and end
+#'     indices (i,j) in the data vectors, the linear regression
+#'     coefficients and goodness-of-fit measures for the segments
+#'     (intercept, slope, r-squared, variance of residuals). If
+#'     \code{dpseg} was called with a pre-calculated scoring matrix,
+#'     the table only contains start and end indices i,j. If option
+#'     \code{add.lm=TRUE} or the result object was sent through
+#'     function \code{\link{addLm}} the table additionally contains
+#'     results from R's \code{lm}, indicated by an ".lm" suffix.}
+#'
+#' \item{S:}{results of the recursion, ie. \eqn{S_j} in above
+#'     equation.}
+#'
+#' \item{imax:}{vector \eqn{j=1,\dots,n}, storing the \eqn{i_{max}}
+#'     that yielded \eqn{S_j}, ie., the sole input for the backtracing
+#'     function.}
+#'
+#' \item{values:}{linear regression coefficients and measures for the
+#'     segment ending at \eqn{j} and starting at
+#'     \eqn{i_{max}(j)}. Only present if \code{store.valus=TRUE}.}
+#'
+#'
+#' \item{SCR:}{scoring function matrix \eqn{SCR_{i,j} = score(i,j)}
+#'     where positions j are the columns and i the rows; a banded
+#'     matrix with non-NA values between \eqn{i\le j-minl} and
+#'     \eqn{i\ge j-maxl}. Note, that this matrix can be re-used in
+#'     subsequent calls as \code{dpseg(y=previous$SCR)} which runs
+#'     much faster and allows to efficiently scan for alternative
+#'     parameters. Only present if \code{store.matrix=TRUE}.}
+#'
+#' \item{fits:}{result objects from \code{lm}. Only present if
+#'     \code{add.lm=TRUE}.}
+#'
+#' \item{traceback:}{result of the call to the backtracing function:
+#'     ends of the segments.}
+#'
+#' \item{xy:}{original x/y data (xy.coords).}
+#'
+#' \item{removed:}{index of NA/Inf values that were removed before
+#'     running the alorithm.}
+#'
+#' \item{parameters:}{used parameters \code{P}, \code{jumps},
+#'     \code{maxl} and \code{minl}.}
+#' }
 #' @examples
 #' 
 #' ## calculate linear segments in semi-log bacterial growth data
@@ -454,13 +471,15 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
 }
 
 #' Adds linear regression data to \code{dpseg}
-#' objects or a table of segment borders.
+#' results or a table of segment borders.
 #'
-#' Calls \code{\link{lm}} for each segment and adds slope, intercept,
-#' r2 and variance of residuals to the segment table. This is useful
-#' when \code{dpseg} was called with alternative scoring functions or
-#' a scoring matrix, or with \code{store.values=FALSE} and
-#' \code{add.lm=FALSE}.
+#' \code{addLm} takes a segment table (with start/end columns) or a
+#' result object from code \code{\link{dpseg}}, calls base R function
+#' \code{\link{lm}} for each segment, and adds slope, intercept, r2 and
+#' variance of residuals to the segment table. This data is required
+#' for plot and predict method, eg.  when \code{dpseg} was called with
+#' a pre-calculated scoring matrix, or alternative scoring functions
+#' or recursion.
 #' @param dpseg result object (class "dpseg") returned by function
 #'     \code{\link{dpseg}} or simply a segment table with "start" and
 #'     "end" indices
@@ -597,12 +616,16 @@ print.dpseg <- function(x, ...) {
     cat(paste("\nParameters:", parms, "\n"))
 }
 
-#' Predicted values for linear segments calculated by \code{\link{dpseg}}.
-#' @param object result object returned by function \code{\link{dpseg}}
-#' @param xout new x-values at which to predict \eqn{\hat{y}}
-## @param ... passed on to the predict function for the fitted segments
+#' Predict method for `dpseg` segmentations
+#' 
+#' Predicted values based on a data segmentation model from
+#' \code{\link{dpseg}}.
+#' @param object result object returned by function
+#'     \code{\link{dpseg}}
+#' @param xout new x-values at which to predict \eqn{\hat{y}} # @param
+#... passed on to the predict function for the fitted segments
 #' @return Returns predicted linear segments as x,y coordinates
-#' (\code{grDevices::xy.coords}) at \code{xout}.
+#'     (\code{grDevices::xy.coords}) at \code{xout}.
 #' @examples
 #' x <- oddata$Time
 #' y <- log(oddata$A5)
@@ -665,7 +688,7 @@ predict.dpseg <- function(object, xout) {
     grDevices::xy.coords(x=xout,y=yout)
 }
 
-#' Plot function for linear segmentation result from \code{\link{dpseg}}.
+#' Plot method for a \code{\link{dpseg}} segmentation model.
 #' @param x result object returned by function \code{\link{dpseg}}
 #' @param delog plot exp(y)
 #' @param col optional color vector for segments
@@ -727,10 +750,10 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
 #' Magick installed and \code{convert} available in the \code{$PATH}
 #' environment variable. \code{format} are formats available for
 #' \code{convert}, eg. \code{format="gif"} or \code{format="mpeg"}.
-#' See the \code{vignette("dpseg")} for details on the movie..
+#' See the \code{vignette("dpseg")} for details on the plotted data.
 #' @param dpseg result object of class \code{\link{dpseg}} returned by
 #'     function \code{\link{dpseg}}
-#' @param fix.ylim fix the y-axis of the \code{fitscore} function
+#' @param fix.ylim fix the y-axis of the \code{score} function
 #' @param frames x range to show as movie frames
 #' @param delay delay between frames in seconds, between x11 plot
 #'     updates or as argument \code{-delay} to the system call to
