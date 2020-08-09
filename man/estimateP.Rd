@@ -17,12 +17,15 @@ estimateP(x, y, plot = FALSE, ...)
 }
 \value{
 Returns a double, variance of residuals of a spline fit
-(\code{var(smooth.spline(x,y, ...)$y -y)})
+    (\code{var(smooth.spline(x,y, ...)$y -y)})
 }
 \description{
-P should be in the range of expected variances. To find a good
-initial estimate for P, the data is smoothed by \code{smooth.spline}
-and the variance of residuals reported.
+The break-point penalty P in a \code{\link{dpseg}} recursion,
+should be in the range of expected values of the scoring
+function. To find a good initial estimate for P when using the
+default scoring fuction (see \code{\link{dpseg}}), the data is
+smoothed by \code{smooth.spline} and the variance of residuals
+reported.
 }
 \examples{
 x <- oddata$Time

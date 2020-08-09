@@ -17,7 +17,7 @@ Returns predicted linear segments as x,y coordinates
     (\code{grDevices::xy.coords}) at \code{xout}.
 }
 \description{
-Predicted values based on the data segmentation model from
+Predicted values based on a data segmentation model from
 \code{\link{dpseg}}.
 }
 \examples{

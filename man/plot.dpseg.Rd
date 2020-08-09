@@ -2,7 +2,7 @@
 % Please edit documentation in R/dpseg.R
 \name{plot.dpseg}
 \alias{plot.dpseg}
-\title{Plot method for segmentation results from \code{\link{dpseg}}.}
+\title{Plot method for a \code{\link{dpseg}} segmentation model.}
 \usage{
 \method{plot}{dpseg}(x, delog = FALSE, col, main, ...)
 }
@@ -22,5 +22,5 @@ Silently returns the \code{x$segments} table , with color values
 added if they were missing in the input.
 }
 \description{
-Plot method for segmentation results from \code{\link{dpseg}}.
+Plot method for a \code{\link{dpseg}} segmentation model.
 }
