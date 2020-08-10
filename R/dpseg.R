@@ -777,7 +777,7 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
 #' segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, store.matrix=TRUE)
 #' 
 #' ## View the algorithm in action:
-#' movie(segs, delay=0, path=tempdir())
+#' movie(segs, delay=0)
 #'
 #' ## NOTE: if Image Magick's convert is installed you can set the path
 #' ## option to save the movie as <path>/<file.name>.<format>, where format
@@ -855,10 +855,10 @@ movie <- function(dpseg, fix.ylim=TRUE, frames, delay=0.1, repeat.last=5,
             points(x[segs[nrow(segs),1]:segs[nrow(segs),2]],
                    y[segs[nrow(segs),1]:segs[nrow(segs),2]],col=nrow(segs))
 
-        if( missing(file.name) ) Sys.sleep(delay)
+        if( missing(path) ) Sys.sleep(delay)
     }
 
-    if ( !missing(file.name) ) {
+    if ( !missing(path) ) {
         dev.off()
         cmd <- paste0("convert -delay ", delay, " ",
                       file.path(path,paste0(file.name,"*.jpg")), " ",

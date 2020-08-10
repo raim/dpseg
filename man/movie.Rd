@@ -60,7 +60,7 @@ See the \code{vignette("dpseg")} for details on the plotted data.
 segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, store.matrix=TRUE)
 
 ## View the algorithm in action:
-movie(segs, delay=0, path=tempdir())
+movie(segs, delay=0)
 
 ## NOTE: if Image Magick's convert is installed you can set the path
 ## option to save the movie as <path>/<file.name>.<format>, where format
