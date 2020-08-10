@@ -61,7 +61,7 @@ estimateP <- function(x, y, plot=FALSE, ...) {
 #' sp <- scanP(x=x, y=y, P=seq(-.01,.1,length.out=50), plot=TRUE)
 #'@export
 scanP <- function(x, y, P, var=TRUE,
-                  use.matrix=TRUE, plot=TRUE, verb=TRUE, ...) {
+                  use.matrix=TRUE, plot=TRUE, verb=1, ...) {
 
     ps <- P
     nsg <- rep(NA, length(ps))
@@ -69,7 +69,7 @@ scanP <- function(x, y, P, var=TRUE,
     if ( var )
         vars <- nsg
     
-    if ( verb )
+    if ( verb>0 )
         cat(paste("running dpseg", length(ps), "times: "))
     
     ## if enough memory is available, we can run this
@@ -78,7 +78,7 @@ scanP <- function(x, y, P, var=TRUE,
         ## run once with store-matrix
         dp <- dpseg(x=x, y=y, P=ps[1], store.matrix=TRUE, verb=0, ...)
 
-        if ( verb ) cat(".")
+        if ( verb>0 ) cat(".")
 
         nsg[1] <- nrow(dp$segments)
         if ( var )
@@ -93,7 +93,7 @@ scanP <- function(x, y, P, var=TRUE,
                     dpi <- addLm(dpi, x=x, y=y)
                     vars[i] <-  median(dpi$segments$var.lm)
                 }
-                if ( verb ) cat(".")
+                if ( verb>0 ) cat(".")
             }
     } else {
         for ( i in seq_along(ps) ) {
@@ -102,10 +102,10 @@ scanP <- function(x, y, P, var=TRUE,
             nsg[i] <- nrow(dpi$segments)
             if ( var )
                 vars[i] <-  median(dpi$segments$var)
-            if ( verb ) cat(".")
+            if ( verb>0 ) cat(".")
         }
     }
-    if ( verb ) cat("\n")
+    if ( verb>0 ) cat("\n")
     res <- cbind(P=ps,"number of segments"=nsg)
     if ( var )
         res <- cbind(res, "median of variances"=vars)

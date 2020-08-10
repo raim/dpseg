@@ -22,7 +22,7 @@ knitr::opts_chunk$set(echo = TRUE, global.par=TRUE,
 knitr::opts_knit$set(global.par = TRUE)
 
 ## redo benchmarking or use existing figure?
-redolong <- FALSE
+REDOLONG <- FALSE
 times <- 100
 ```
 
@@ -259,8 +259,8 @@ jumps <- FALSE # allow discrete jumps between segments?
 P <- 1e-4      # break-point penalty, use higher P for longer segments
 
 # get example data `oddata` - bacterial growth measured as optical density OD
-x <- oddata$Time[-(1:2)]
-y <- log(oddata[,"A2"])[-(1:2)] # note: exponential growth -> log(y) is linear
+x <- oddata$Time
+y <- log(oddata[,"A2"]) # note: exponential growth -> log(y) is linear
 
 # NOTE: the scoring function results are stored as a matrix for re-use below
 segs <- dpseg(x=x, y=y, jumps=jumps, P=P, type=type, store.matrix=TRUE)
@@ -401,27 +401,26 @@ The performance of different scoring functions and penalty parameters
 depends on the type of data. Using the non-monotonic, sine-based
 [example data from the `RcppDynProg` R
 package](https://win-vector.com/2018/12/31/introducing-rcppdynprog/)
-[@Mount2019], `dpseg` yields the intended segmentation with the
-default scoring function (`type="var"`) and a negative penalty, while
-the Pearson correlation (`type="cor"`) worked well with penalty $P=0$:
+[@Mount2019], we can first use `scanP` to test different penalties for
+different scoring functions. Here, `dpseg` yields the intended
+segmentation with the default scoring function (`type="var"`) and a
+negative penalty, while the Pearson correlation (`type="cor"`) worked
+well with default penalty $P=0$:
 
 
-```{r, include=FALSE}
-par(mfcol=c(1,2), mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
-```
+```{r rcppdynprogdata, warning=FALSE, message=FALSE, fig.cap="Segmentation of the test data from the RcppDynProg package with the default scoring function, negative variance of residuals (left), and with Pearson correlation (right).", fig.height = 5.4, fig.width = 8}
 
-```{r rcppdynprogdata, fig.cap="Segmentation of the test data from the RcppDynProg package.", fig.height = 2.7, fig.width = 8}
-
-## example from
-## https://winvector.github.io/RcppDynProg/articles/SegmentationL.html
+## example from https://winvector.github.io/RcppDynProg/articles/SegmentationL.html
 set.seed(2018)
-g <- 100
-d <- data.frame(x = 0.05*(1:(3*g))) # ordered in x
+d <- data.frame(x = 0.05*(1:(300))) # ordered in x
 d$y_real <- sin((0.3*d$x)^2) 
 d$y <- d$y_real + 0.25*rnorm(length(d$y_real))
 
-plot(dpseg(x=d$x, y=d$y,P=-.0025))
-plot(dpseg(x=d$x, y=d$y,type="cor"))
+par(mfrow=c(2,2))
+scanP(x=d$x, y=d$y, P=seq(-0.005,0,length.out=50), verb=0) # note: no messages by verb=0
+scanP(x=d$x, y=d$y, P=seq(-0.05,0,length.out=50), type="cor", verb=0)
+plot(dpseg(x=d$x, y=d$y, P=-.0025, verb=0)) 
+plot(dpseg(x=d$x, y=d$y, type="cor", verb=0))
 ```
 
 
@@ -436,18 +435,17 @@ example, testing to use the coefficient of determination $R^2$
 (r-squared) for segmentation:
 
 Since our scoring function doesn't provide linear regression
-parameters (`store.values=FALSE`), we can use the option `add.lm=TRUE`
+parameters, we can use the option `add.lm=TRUE`
 to add intercept and slope data via base R's `lm`, required for the
 `predict` and `plot` methods.
 
 ```{r, include=FALSE}
-par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
+par(mfcol=c(1,1), mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
 ```
 
 ```{r customscoring, eval=FALSE}
 score_rsq <- function(i, j, x, y,...) summary(lm(y[i:j]~x[i:j]))$r.squared
-segn <- dpseg(x=x, y=y, jumps=jumps, P=.99, scoref=score_rsq, 
-              store.values=FALSE, store.matrix=TRUE, add.lm=TRUE)
+segn <- dpseg(x=x, y=y, jumps=jumps, P=.99, scoref=score_rsq, add.lm=TRUE)
 plot(segn) 
 ```
 
@@ -497,7 +495,7 @@ lines(x,yp, col=2, lwd=2)
 
 ```{r benchmark, echo=FALSE, warning=FALSE, message=FALSE, fig.cap="Benchmarking of R & Rcpp implementations."}
 
-if (!redolong) {
+if (!REDOLONG) {
     knitr::include_graphics("figures/benchmark-1_100.png")
 }else{
     ## time recursion_generic, recursion_linreg and recursion_linreg_c
