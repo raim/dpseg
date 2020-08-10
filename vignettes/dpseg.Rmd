@@ -395,6 +395,34 @@ segm <- addLm(segm, x=x, y=y)
 plot(segm)
 ```
 
+## Alternative Scoring Functions {#alternative}
+
+The performance of different scoring functions and penalty parameters
+depends on the type of data. Using the non-monotonic, sine-based
+[example data from the `RcppDynProg` R
+package](https://win-vector.com/2018/12/31/introducing-rcppdynprog/)
+[@Mount2019], `dpseg` yields the intended segmentation with the
+default scoring function (`type="var"`) and a negative penalty, while
+the Pearson correlation (`type="cor"`) worked well with penalty $P=0$:
+
+
+```{r, include=FALSE}
+par(mfcol=c(1,2), mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
+```
+
+```{r rcppdynprogdata, fig.cap="Segmentation of the test data from the RcppDynProg package.", fig.height = 2.7, fig.width = 8}
+
+## example from
+## https://winvector.github.io/RcppDynProg/articles/SegmentationL.html
+set.seed(2018)
+g <- 100
+d <- data.frame(x = 0.05*(1:(3*g))) # ordered in x
+d$y_real <- sin((0.3*d$x)^2) 
+d$y <- d$y_real + 0.25*rnorm(length(d$y_real))
+
+plot(dpseg(x=d$x, y=d$y,P=-.0025))
+plot(dpseg(x=d$x, y=d$y,type="cor"))
+```
 
 
 
