@@ -76,13 +76,7 @@ split the data into linear segments. This can be formulated as an optimization
 problem that can be solved by `dynamic programing`:
 
 ```math
-\newcommand{\Ell}{\mathcal{L}}
-\newcommand{\jump}{\mathcal{J}}
-\newcommand{\Var}{\mathrm{Var}}
-\newcommand{\Cov}{\mathrm{Cov}}
-\newcommand{\lmax}{\ell_\text{max}}
-\newcommand{\lmin}{\ell_\text{min}}
-S_j = \max_{i\le j} (S_{i-\jump} + \text{score}(i,j)) - P\;,
+S_j = \max_{i\le j} (S_{i-\mathcal{J}} + \text{score}(i,j)) - P\;,
 ```
 
 where the $`\text{score}`$ quantifies how well a segment between points
@@ -103,10 +97,9 @@ enforcing a break-point before $`i=1`$. $`S_1`$ has to be initialized
 to $`S_1=-P`$.
 
 Discontinuous jumps between adjacent segments can be allowed with
-$`\newcommand{\jump}{\mathcal{J}} \jump =1`$, while segment borders
-(break-points) are part of both left and right segments with
-$`\newcommand{\jump}{\mathcal{J}} \jump =0`$, (in which case $`S_0`$
-has no effect).
+$`\mathcal{J} =1`$, while segment borders (break-points) are part of
+both left and right segments with $`\mathcal{J} =0`$, (in which case
+$`S_0`$ has no effect).
 
 
 See the package vignette (`vignette("dpseg")`) for details.
