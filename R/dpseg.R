@@ -812,6 +812,10 @@ movie <- function(dpseg, fix.ylim=TRUE, frames, delay=0.1, repeat.last=5,
         ylim <- range(SCR,na.rm=TRUE)
     }
 
+    ## ensure to reset parameters
+    opar <- par(no.readonly =TRUE)
+    on.exit(par(opar))
+
     if ( !missing(path) )
         grDevices::jpeg(file.path(path,paste0(file.name,"_%04d.jpg")),
                         units="in",height=4,width=5,res=res)
@@ -822,9 +826,6 @@ movie <- function(dpseg, fix.ylim=TRUE, frames, delay=0.1, repeat.last=5,
 
         if ( !fix.ylim ) ylim <- range(SCR[,j],na.rm=TRUE)
 
-        ## ensure to reset parameters
-        opar <- par(no.readonly =TRUE)
-        on.exit(par(opar))
         ## plot fitscore and segment borders
         par(mai=c(.5,.5,.3,.5),mgp=c(1.3,.2,0),tcl=-.25)
         plot(x,rep(0,length(x)), col=NA,

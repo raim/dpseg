@@ -111,8 +111,8 @@ scanP <- function(x, y, P, var=TRUE,
         res <- cbind(res, "median of variances"=vars)
     if ( plot ) {
         ## ensure to reset parameters
-        opar <- par(no.readonly =TRUE)
-        on.exit(par(opar))
+        ##opar <- par(no.readonly =TRUE)
+        ##on.exit(par(opar))
         
         plot(res, type="l")
         points(res, pch=19, cex=.5)
