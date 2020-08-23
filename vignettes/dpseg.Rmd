@@ -41,9 +41,10 @@ $$
 $$
 
 The R package `dpseg` performs piecewise linear segmentation of
-2-dimensional data by a dynamic programming algorithm. It was developed
-for time series data, dissection of bacterial growth phases, and for
-genome-wide read-count data from next generation sequencing.
+2-dimensional data by a dynamic programming algorithm
+[@Bellman1961]. It was developed for time series data, dissection of
+bacterial growth phases, and for genome-wide read-count data from next
+generation sequencing.
 
 `print`, `plot` and `predict` methods allow quick evaluation of the
 results.  Parameter scanning routines (`estimateP`, `scanP`) help to
@@ -557,8 +558,10 @@ if (!REDOLONG) {
 
 Segmentation by dynamic programming:
 
-* Segmentation by dynamic programming [@Lemire2007] and more detailed arXive
-  version in [@Lemire2006],
+* The approach of `dpseg` is straightforward and was first suggested by the
+  inventor of dynamic programming [@Bellman1961, @Bellman1962],
+* Piecewise linear time series segmentation by dynamic programming
+  [@Lemire2007] and more detailed arXive version in [@Lemire2006],
 * The `RcppDynProg` R package [@Mount2019] follows a very similar approach to
   `dpseg`, see https://cran.r-project.org/package=RcppDynProg and
   https://win-vector.com/2018/12/31/introducing-rcppdynprog/ ,
