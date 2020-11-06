@@ -108,5 +108,5 @@ See the package vignette (`vignette("dpseg")`) for details.
 
 ### Version 0.1.2: 
 
-* 20201106: catching a numerical error when using `type="r2"` with
-segments of equal y-values in Rcpp function `recursion_linreg_c`.
+* 20201106: handling r2=0 for horizontal lines when using `type="r2"` 
+in Rcpp function `recursion_linreg_c`.
