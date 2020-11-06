@@ -167,8 +167,11 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
       else cor = 0.0;
 
       if ( type == "r2" )
-	if ( isnan(rsq) ) { // r2 is not defined for horizontal lines, Syy=0
-	  rsq = 0.0;        // TODO: correct or rather issue error?
+	if ( isnan(rsq) ) {
+	  // r2 is not defined for horizontal lines, Syy=0
+	  // TODO: r2=1 for perfect fit or r2=0 for no predictive value of x?
+	  // TODO: correct or rather issue error?
+	  rsq = 0.0;
 	  warning("r2 is undefined for horizontal lines, setting to r2=0. Try smoothing the data or adding a tiny amount of noise to the data.");
 	}
       
