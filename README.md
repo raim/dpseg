@@ -103,3 +103,10 @@ $`S_0`$ has no effect).
 
 
 See the package vignette (`vignette("dpseg")`) for details.
+
+## CHANGES
+
+### Version 0.1.2: 
+
+* 20201106: catching a numerical error when using `type="r2"` with
+segments of equal y-values in Rcpp function `recursion_linreg_c`.
