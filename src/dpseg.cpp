@@ -166,6 +166,12 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
 	cor =  std::sqrt(rsq);
       else cor = 0.0;
 
+      if ( type == "r2" )
+	if ( isnan(rsq) ) { // r2 is not defined for horizontal lines, Syy=0
+	  rsq = 0.0;        // TODO: correct or rather issue error?
+	  warning("r2 is undefined for horizontal lines, setting to r2=0. Try smoothing the data or adding a tiny amount of noise to the data.");
+	}
+      
       // score
       scr =  - std::numeric_limits<double>::infinity(); // compiler warning
       if ( type=="var" ) 
@@ -209,10 +215,7 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
     S[j] = max(si);
     idx = which_max(si);
 
-    if ( idx >= maxn | idx  < 0.0 )
-      stop("Numerical error. This may be due to small segments of exactly equal values. Try adding a tiny amount of noise to the data.");
-      
-      // ... store which i yielded maximum - 1-based index
+    // ... store which i yielded maximum - 1-based index
     // i = (j+1)-maxl+idx // 0-based
     imax[j] = j-maxl+idx+1+1; // 1-based
     // ... store parameters i+1 to j
