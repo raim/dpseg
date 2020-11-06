@@ -283,9 +283,10 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     ## DEFAULT SCORING AND BACKTRACE FUNCTIONS
     if ( missing(backtrace) )
         backtrace <- backtrace_c
-    if ( missing(recursion) )
+    if ( missing(recursion) ) {
+        if ( verb>0 ) cat(paste("using recursion_linreg_c\n"))
         recursion <- recursion_linreg_c
-
+    }
 
     ## ALLOW DISCONTINUOUS JUMPS?
     ## # only S[i] + score(i+1,j) requires jumps & !move

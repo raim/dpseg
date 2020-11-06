@@ -184,7 +184,7 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
       if ( Sxx!=0.0 ) // avoid! see https://de.wikipedia.org/wiki/Verschiebungssatz_(Statistik)
 	si[idx] = si1 + scr - P;
       else warning("numeric cancellation: Sxx==0.0");
-      
+
       // store values
       if ( storev ) {
 
@@ -209,7 +209,10 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
     S[j] = max(si);
     idx = which_max(si);
 
-    // ... store which i yielded maximum - 1-based index
+    if ( idx >= maxn | idx  < 0.0 )
+      stop("Numerical error. This may be due to small segments of exactly equal values. Try adding a tiny amount of noise to the data.");
+      
+      // ... store which i yielded maximum - 1-based index
     // i = (j+1)-maxl+idx // 0-based
     imax[j] = j-maxl+idx+1+1; // 1-based
     // ... store parameters i+1 to j
