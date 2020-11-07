@@ -694,11 +694,13 @@ predict.dpseg <- function(object, xout, ...) {
 #' @param delog plot exp(y)
 #' @param col optional color vector for segments
 #' @param main plot title, dpseg parameters will be plotted if missing
+#' @param res x-resolution factor for the predicted model line, the new
+#' coordinates \code{xout} are equispaced at \code{res*length(x)} points.
 #' @param ... arguments passed to default \code{\link{plot}} function
 #' @return Silently returns the \code{x$segments} table , with color values
 #' added if they were missing in the input.
 #' @export 
-plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
+plot.dpseg  <- function(x, delog=FALSE, col, main, res=10, ...) {
 
     segs <- x$segments
     xy <- x$xy
@@ -727,11 +729,14 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, ...) {
     plot(xy, col=cols, main=main, ...)
     
     ## print predict result as lines
+    #  equispaced between min(x) and max(x) at res*length
     ## TODO: when is the test required? for generic runs w/o add.lm?
-    test <- try(pr <- predict.dpseg(x), silent=TRUE)
+    xout <- seq(min(xy$x), max(xy$x), length.out=length(xy$x)*res)
+    test <- try(pr <- predict.dpseg(x, xout=xout), silent=TRUE)
+
     if ( !"try-error" %in% class(test) ) {
         if ( delog ) pr$y <- exp(pr$y)
-        lines(pr)
+        lines(pr) # TODO: by segment and colored?
     } else warning(test[1])
 
     abline(v=xy$x[segs[seq_len(nrow(segs)),"end"]])

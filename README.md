@@ -110,3 +110,5 @@ See the package vignette (`vignette("dpseg")`) for details.
 
 * 20201106: handling r2=0 for horizontal lines when using `type="r2"` 
 in Rcpp function `recursion_linreg_c`.
+
+* 20201107: using equispaced points in `plot.dpseg` at default higher resolution of `res*length(x)`
