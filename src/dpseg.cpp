@@ -171,7 +171,7 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
 	rsq = 0.0; // rsq = 0/Sxx * 0/0 -> 0
 	cor = 0.0; 
 	if ( type == "r2" | type == "cor" )
-	  warning("Syy==0: equal x-values or numeric cancellation in segment, using 0*0/0=0 for r2 and cor.");
+	  warning("Syy==0: equal y-values or numeric cancellation in segment, using 0*0/0=0 for r2 and cor.");
       }
       // var/r2/cor are undefined for vertical lines, Sxy=Sxx=0
       // NOTE - 20201107: CHANGES PREVIOUS BEHAVIOUR to set scr=-Inf below!
