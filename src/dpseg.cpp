@@ -158,23 +158,32 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
       
       // slope 
       slp = Sxy/Sxx;
-
       // goodness of fit measures for scoring function
-      var = (Syy - Sxy*slp) / (n-1);
-      rsq = slp*slp*Sxx/Syy;
-      if ( rsq>=0.0 )
-	cor =  std::sqrt(rsq);
-      else cor = 0.0;
+      var = (Syy - Sxy*slp) / (n-1);  // variance of residuals
+      rsq = slp*Sxy/Syy;              // r-squared
+      cor =  std::sqrt(rsq);          // Pearson correlation
 
-      if ( type == "r2" )
-	if ( isnan(rsq) ) {
-	  // r2 is not defined for horizontal lines, Syy=0
-	  // TODO: r2=1 for perfect fit or r2=0 for no predictive value of x?
-	  // TODO: correct or rather issue error?
-	  rsq = 0.0;
-	  warning("r2 is undefined for horizontal lines, setting to r2=0. Try smoothing the data or adding a tiny amount of noise to the data.");
-	}
+      // TODO: catch and avoid numeric cancellation?
+      // see https://de.wikipedia.org/wiki/Verschiebungssatz_(Statistik)
       
+      // r2 and cor are 0 for horizontal lines, Sxy=Syy=0
+      if ( Syy==0.0 ) {
+	rsq = 0.0; // rsq = 0/Sxx * 0/0 -> 0
+	cor = 0.0; 
+	if ( type == "r2" | type == "cor" )
+	  warning("Syy==0: equal x-values or numeric cancellation in segment, using 0*0/0=0 for r2 and cor.");
+      }
+      // var/r2/cor are undefined for vertical lines, Sxy=Sxx=0
+      // NOTE - 20201107: CHANGES PREVIOUS BEHAVIOUR to set scr=-Inf below!
+      // TODO: keep previous behaviour optional?
+      if ( Sxx==0.0 ) {
+	slp = std::numeric_limits<double>::infinity(); // TODO - correct?
+	rsq = 0.0;  // rsq = 0/0 * 0/Syy -> 0
+	cor = 0.0;
+	var = Syy/(n-1); // var = (Syy - 0*0/0)/(n-1)
+	warning("Sxx==0: equal x-values or numeric cancellation in segment, using 0*0/0=0.");
+      }
+
       // score
       scr =  - std::numeric_limits<double>::infinity(); // compiler warning
       if ( type=="var" ) 
@@ -184,15 +193,22 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
       else if ( type=="r2" )
 	scr = rsq -1;
 
-      // CALCULATE SCORE
+      // PREVIUS BEHAVIOUR OF Sxx==0.0 
+      //if ( Sxx==0.0 ) {
+      //	scr = - std::numeric_limits<double>::infinity();
+      //	warning("Sxx==0: equal x-values or numeric cancellation in segment, setting score to -infinity,\n%f %f %f\n%f %f %f", Sxx, Sxy, Syy, var, cor, rsq);
+      //}
+      
+      // get S[i-jumps]
       double si1;
       if ( i-jumps == -1 )
 	si1 =  S0;
       else
 	si1 = S[i-jumps]; 
-      if ( Sxx!=0.0 ) // avoid! see https://de.wikipedia.org/wiki/Verschiebungssatz_(Statistik)
-	si[idx] = si1 + scr - P;
-      else warning("numeric cancellation: Sxx==0.0");
+
+      // CALCULATE SCORE
+      si[idx] = si1 + scr - P;
+
 
       // store values
       if ( storev ) {
