@@ -165,27 +165,26 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
 
       // TODO: catch and avoid numeric cancellation?
       // see https://de.wikipedia.org/wiki/Verschiebungssatz_(Statistik)
-      
+
+      // TODO: allow the following behaviour as option?
       // r2 and cor are 0 for horizontal lines, Sxy=Syy=0
-      if ( Syy==0.0 ) {
-	rsq = 0.0; // rsq = 0/Sxx * 0/0 -> 0
-	cor = 0.0; 
-	if ( type == "r2" | type == "cor" )
-	  warning("Syy==0: equal y-values or numeric cancellation in segment, using 0*0/0=0 for r2 and cor.");
-      }
+      //if ( Syy==0.0 ) {
+      //	rsq = 0.0; // rsq = 0/Sxx * 0/0 -> 0
+      //	cor = 0.0; 
+      //	if ( type == "r2" | type == "cor" )
+      //	  warning("Syy==0: equal y-values or numeric cancellation in segment, using r2=0 and cor=0.");
+      //}
       // var/r2/cor are undefined for vertical lines, Sxy=Sxx=0
-      // NOTE - 20201107: CHANGES PREVIOUS BEHAVIOUR to set scr=-Inf below!
-      // TODO: keep previous behaviour optional?
-      if ( Sxx==0.0 ) {
-	slp = std::numeric_limits<double>::infinity(); // TODO - correct?
-	rsq = 0.0;  // rsq = 0/0 * 0/Syy -> 0
-	cor = 0.0;
-	var = Syy/(n-1); // var = (Syy - 0*0/0)/(n-1)
-	warning("Sxx==0: equal x-values or numeric cancellation in segment, using 0*0/0=0.");
-      }
+      //if ( Sxx==0.0 ) {
+      //	slp = std::numeric_limits<double>::infinity(); 
+      //	rsq = 0.0;  // rsq = 0/0 * 0/Syy -> 0
+      //	cor = 0.0;
+      //	var = Syy/(n-1); // var = (Syy - 0*0/0)/(n-1)
+      //	warning("Sxx==0: equal x-values or numeric cancellation in segment, using 0*0/0=0.");
+      //}
 
       // score
-      scr =  - std::numeric_limits<double>::infinity(); // compiler warning
+      scr =  - std::numeric_limits<double>::infinity(); // compiler warning?
       if ( type=="var" ) 
 	scr = -var;
       else if ( type=="cor" )
@@ -193,11 +192,17 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
       else if ( type=="r2" )
 	scr = rsq -1;
 
-      // PREVIUS BEHAVIOUR OF Sxx==0.0 
-      //if ( Sxx==0.0 ) {
-      //	scr = - std::numeric_limits<double>::infinity();
-      //	warning("Sxx==0: equal x-values or numeric cancellation in segment, setting score to -infinity,\n%f %f %f\n%f %f %f", Sxx, Sxy, Syy, var, cor, rsq);
-      //}
+      // horizontal lines, Sxy=Syy=0, r2/cor undefined
+      // TODO: allow to set r2=cor=1 as option?
+      if ( Syy==0.0 & (type == "r2" | type == "cor") ) {
+	scr = - 1.0; // interpreting as r2=cor=0
+	warning("Syy==0: equal y-values or numeric cancellation in segment, setting score to -1 (r2=cor=0).");
+      }
+      // vertical lines, Sxy=Sxx=0, all values undefined
+      if ( Sxx==0.0 ) {
+      	scr = - std::numeric_limits<double>::infinity();
+      	warning("Sxx==0: equal x-values or numeric cancellation in segment, setting score to -infinity.");
+      }
       
       // get S[i-jumps]
       double si1;
