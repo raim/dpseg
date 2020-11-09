@@ -108,8 +108,10 @@ See the package vignette (`vignette("dpseg")`) for details.
 
 ### Version 0.1.2: 
 
-* 20201106: **handling Sxx=0 (vertical) and S=yy (horizontal) lines**,
+* **handling Sxx=0 (vertical) and S=yy (horizontal) lines**,
 in Rcpp function `recursion_linreg_c`. TODO: add option to interpret
 Sxx=0 as perfect fit and r2=cor=1.
 
-* 20201107: using equispaced points in `plot.dpseg` at default higher resolution of `res*length(x)`
+* using equispaced points in `plot.dpseg` at default higher resolution of `res*length(x)`
+
+* catching different lengths of `x` and `y` in `dpseg`
