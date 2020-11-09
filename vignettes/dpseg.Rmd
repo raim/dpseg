@@ -113,7 +113,9 @@ $$
 
 where $\hat y_i$ is the linear model and $\bar y$ the mean of the
 original data, see section \@ref(appii) and equation \@ref(eq:r2) for
-details. <!--; in R: `summary(lm(y~x))$r.squared -1`.-->
+details.
+
+<!--; in R: `summary(lm(y~x))$r.squared -1`.-->
 
 Subtraction of 1 simply aligns different scoring functions in `dpseg`
 at $\text{score} \le 0$ and thereby allows the use of a consistent
@@ -121,9 +123,10 @@ default penalty parameter of $P=0$.
 
 $R^2$ depends on the slope (eq. \@ref(eq:r2)) and will score poorly
 for segments without slope (Fig.  \@ref(fig:lines) and
-\@ref(fig:custom)).  The negative variance of the residuals between
-data and the regression line, $-\Var(r)$, does not depend on the slope
-(eq. \@ref(eq:var)) and is for many cases the better choice
+\@ref(fig:custom), section \@ref(lines)).  The negative variance of
+the residuals between data and the regression line, $-\Var(r)$, does
+not depend on the slope (eq. \@ref(eq:var)) and is for many cases the
+better choice
 
 $$
 \begin{equation}
@@ -386,7 +389,7 @@ with only increases and decreases, the coefficient of determination
 ($R^2$, `type="r2"`) or its square root, Pearson's correlation
 (`type="cor"`), may be better choices
 (Fig. \@ref(fig:rcppdynprogdata)). In `dpseg`, these are not used in
-the sense of a good-of-fit measure but in their mathematical meaning:
+the sense of a goodness-of-fit measure but in their mathematical meaning:
 how well can $x$ explain variation in $y$? Lines with low slope score
 worse than steeper lines (see slope $b_1$ in eq. \@ref(eq:r2)).
 
@@ -428,8 +431,8 @@ preprocessing of the data, e.g., collapsing adjacent points of equal
 $y$ (or $x$) values to a mean $x$ (or $y$) value.
 
 
-... Var(x), Cov(x,y) are undefined: implementation: set r2/cor to 0
-and issue warning ...
+TODO: ... Var(x)/Var(y)=0, r2/cor/var(res) are undefined:
+implementation: set r2/cor to 0 and issue warning ...
 
 
 ```{r lines, warning=FALSE, message=FALSE, fig.cap="Effect of straight vertical (top) or horizontal (bottom) lines.", fig.height = 5.4, fig.width = 8}
@@ -1153,5 +1156,8 @@ sum of squares $S_{xy}$, $S_{xx}$ and $S_{xy}$ in equation \@ref(eq:sos).
 
 The negative $-s_r^2$ is used as the default scoring function
 (`type="var"`, eq. \@ref(eq:score)) of `dpseg`.
+
+TODO: ... Var(x)/Var(y)=0, r2/cor/var(res) are undefined:
+implementation: set r2/cor to 0 and issue warning ...
 
 # References
