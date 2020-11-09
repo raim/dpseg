@@ -95,18 +95,18 @@ The binary jump parameter $\jump \in \{0,1\}$ determines whether the
 break-point $i$ is both, the end of the previous and start of the
 current segment ($\jump=0$), or the previous segments ends at $i-1$
 ($\jump=1$). The latter choice allows discontinuous jumps between
-adjacent segments.
+adjacent segments (Fig. \@ref(fig:jumps)).
 
 ## Scoring Functions
 
 Segmentation into linear segments can be achieved by using a
 goodness-of-fit measure. Linear models are often evaluated by the
-r-squared value $R^2$, and we can use this directly as a scoring
-function (`type="r2"` in `dpseg`):
+coefficient of determination $R^2$ ("r-squared"), and we can use this
+directly as a scoring function (`type="r2"` in `dpseg`):
 
 $$
 \begin{equation}
-\text{score}(i,j)= \frac{\sum (\hat y_i - \bar y)^2}{\sum (y_i - \bar y)^2}-1\;,
+\text{score}(i,j)= \frac{\sum (\hat y_i - \bar y)^2}{\sum (y_i - \bar y)^2}-1 = \frac{\Cov(x,y)^2}{\Var(x)\Var(y)} -1 = R^2 - 1\;,
 (\#eq:scorer2)
 \end{equation}
 $$
@@ -120,25 +120,34 @@ at $\text{score} \le 0$ and thereby allows the use of a consistent
 default penalty parameter of $P=0$.
 
 $R^2$ depends on the slope (eq. \@ref(eq:r2)) and will score poorly
-for segments without slope (Fig. \@ref(fig:custom)).  The negative
-variance of the residuals $r_i$ between data and the regression line
-does not depend on the slope (eq. \@ref(eq:var)) and is for many cases
-a better choice
+for segments without slope (Fig.  \@ref(fig:lines) and
+\@ref(fig:custom)).  The negative variance of the residuals between
+data and the regression line, $-\Var(r)$, does not depend on the slope
+(eq. \@ref(eq:var)) and is for many cases the better choice
 
 $$
 \begin{equation}
-\text{score}(i,j)= - \frac{1}{n-1} \sum r_i^2\;,
+\text{score}(i,j)= - \frac{1}{n-1} \sum r_i^2 = -\Var(r)\;,
 (\#eq:score)
 \end{equation}
 $$
 
-and this is the default  `type="var"` in `dpseg`.
+and this is the **default**  `type="var"` in `dpseg`.
+
+Notably, incremental calculation of the variances (section
+\@ref(appii)) allows for the computationally efficient implementation
+(section \@ref(benchmark)) of the recursion in `dpseg`.
+
+See section \@ref(alternative) for a short discussion on the choice of
+the built-in scoring functions. Section \@ref(lines) discusses the
+handling of straight horizontal or vertical lines (with zero variance)
+in the data. Section (\@ref(jumps)) exemplifies the handling of
+discrete jumps between adjacent segments. And sections
+\@ref(matrix)-\@ref(generic) introduce custom scoring options.
+
 
 <!--in R: `-var(residuals(lm(y~x)))`.-->
 
-Notably, incremental calculation of the variances (section \@ref(appii)) allows
-for a computationally efficient implementation of the recursion
-(Fig. \@ref(fig:benchmark)).
 
 <!--Custom scoring functions can be passed as an argument to `dpseg` to
 test alternative optimization criteria (section \@ref(generic)).-->
@@ -295,7 +304,7 @@ knitr::include_graphics(c("figures/movie.gif"))
 
 
 
-## Selection of the Penalty Parameter $P$ {#selectp}
+## The Penalty Parameter $P$ {#selectp}
 
 The minimal and maximal segment length parameters `minl` and `maxl`
 are the easiest way to restrict the algorithm (and memory usage) to
@@ -341,10 +350,15 @@ simple_estimateP <- function (x, y, ...) {
 ```
 
 The convenience function `scanP` calculates segmentations for a vector
-of $P$ values and returns (plots) the resulting numbers of segments and the
-median of segment variances of residuals. Based on these values one
+of $P$ values and returns (plots) the resulting numbers of segments
+and the median of segment variances of residuals. Based on these values one
 can select a value of $P$ that splits the data into a reasonable
 number of segments with acceptable variance of residuals:
+
+`scanP` is more efficient than scanning over `dpseg` calls since it
+calculates the scoring function matrix only once and uses this matrix
+for scans over $P$ (section \@ref(matrix)).
+
 
 ```{r, include=FALSE}
 par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
@@ -356,8 +370,98 @@ par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
 sp <- scanP(x=x, y=y, P=seq(-.01,.1,length.out=50), plot=TRUE)
 ```
 
+## Scoring Functions: $-\mathrm{Var}(r)$ vs. $R^2$ {#alternative}
 
-## Pre-Calculated Scoring Matrix
+The performance of the different built-in scoring functions depends on
+the type of data and the goal of the user. The central distinction is
+whether the data comprises horizontal lines with zero slope or whether
+only segments with non-negative slopes are expected.
+
+The default scoring function, the negative variance of
+residuals ($-\Var(r)$, `type="var"`), is independent of the slope
+of segments (eq. \@ref(var)) and is recommended in most cases.
+
+Only when looking explicitly for segmentation of zig-zag like data
+with only increases and decreases, the coefficient of determination
+($R^2$, `type="r2"`) or its square root, Pearson's correlation
+(`type="cor"`), may be better choices
+(Fig. \@ref(fig:rcppdynprogdata)). In `dpseg`, these are not used in
+the sense of a good-of-fit measure but in their mathematical meaning:
+how well can $x$ explain variation in $y$? Lines with low slope score
+worse than steeper lines (see slope $b_1$ in eq. \@ref(eq:r2)).
+
+
+### Data Example: negative penalties and correlation-based scoring.
+
+Using the non-monotonic, sine-based [example data from the
+`RcppDynProg` R
+package](https://win-vector.com/2018/12/31/introducing-rcppdynprog/)
+[@Mount2019], we can first use `scanP` to test different penalties for
+different scoring functions. Here, `dpseg` yields the intended
+segmentation with the default scoring function (`type="var"`) and a
+negative penalty, while the Pearson correlation (`type="cor"`) worked
+well with default penalty $P=0$ and appears to have a broader range
+of penalties that achieve the intented split into 7 segments:
+
+
+```{r rcppdynprogdata, warning=FALSE, message=FALSE, fig.cap="Segmentation of the test data from the RcppDynProg package with the default scoring function, negative variance of residuals (left), and with Pearson correlation (right).", fig.height = 5.4, fig.width = 8}
+
+## example from https://winvector.github.io/RcppDynProg/articles/SegmentationL.html
+set.seed(2018)
+d <- data.frame(x = 0.05*(1:(300))) # ordered in x
+d$y_real <- sin((0.3*d$x)^2) 
+d$y <- d$y_real + 0.25*rnorm(length(d$y_real))
+
+par(mfrow=c(2,2))
+scanP(x=d$x, y=d$y, P=seq(-0.005,0.005,length.out=50), verb=0) # note: no messages by verb=0
+scanP(x=d$x, y=d$y, P=seq(-0.05,0.05,length.out=50), type="cor", verb=0)
+plot(dpseg(x=d$x, y=d$y, P=-.0025, verb=0)) 
+plot(dpseg(x=d$x, y=d$y, type="cor", verb=0))
+```
+
+### Straight Lines: $Var(y)=0$ or $Var(x)=0$. {#lines}
+
+Experimental data may contain many short horizontal or vertical data
+stretches as artefacts of lacking measurement sensitivity. This could
+interfere with proper segmentation. Such issues can be avoided by
+preprocessing of the data, e.g., collapsing adjacent points of equal
+$y$ (or $x$) values to a mean $x$ (or $y$) value.
+
+
+... Var(x), Cov(x,y) are undefined: implementation: set r2/cor to 0
+and issue warning ...
+
+
+```{r lines, warning=FALSE, message=FALSE, fig.cap="Effect of straight vertical (top) or horizontal (bottom) lines.", fig.height = 5.4, fig.width = 8}
+x <- c(1:5,rep(5,10),6:10) # several equal x values
+y <- 1:length(x) 
+par(mfrow=c(2,2))
+plot(dpseg(x=x, y=y, type="var", verb=0)) # vertical line
+plot(dpseg(x=x, y=y, type="r2", verb=0))
+plot(dpseg(x=y, y=x, type="var", verb=0)) # horizontal line
+plot(dpseg(x=y, y=x, type="r2", verb=0))
+
+```
+
+## Discrete Jumps between Segments {#jumps}
+
+Per default, `dpseg` assumes that adjacent segments are linked, that
+is: the last data point of a segment is also the first data point of
+the next adjacent segment.  The option \code{jumps=TRUE} allows to
+obtain segments that do not share their start and end points (see
+$\jump$ in eq. \@ref(eq:recur)).  This can be useful if the data
+contains discrete jumps between adjacent segments
+(Fig. \@ref{fig:jumps}).
+
+```{r jumps, warning=FALSE, message=FALSE, fig.cap="Handling discrete jumps in data: the default behaviour adds a third segment across the discrete jump between segments (left panel). Allowing for such jumps by setting option `jumps=TRUE` correctly identifies the jump and the two adjacent segments (right panel).", fig.height = 2.7, fig.width = 8}
+x <- c(1:10) 
+y <- c(1:(-1+length(x)/2), 2+(length(x)/2):length(x))
+par(mfcol=c(1,2))
+plot(dpseg(x=x, y=y, type="var", jumps=FALSE, verb=0))
+plot(dpseg(x=x, y=y, type="var", jumps=TRUE, verb=0))
+```
+
+## Pre-Calculated Scoring Matrix {#matrix}
 
 When the scoring function can be pre-calculated, a simple look-up in
 the triangular matrix (banded by $\lmin$ and $\lmax$) suffices for the
@@ -365,16 +469,22 @@ recursion.  This option is available in `dpseg` by passing a scoring
 matrix $\mathbf{S}_{ij}$ as argument `y` (instead of a numeric
 vector).
 
-For example, we can use the scoring matrix generated above (stored due
-to option `store.matrix=TRUE`) and test different parameters $P$,
-$\jump$, $\lmin'>\lmin$ and $\lmax'<\lmax$ more efficiently (section
-\@ref(benchmarking)). This approach is also used in the `scanP`
-function (section \@ref(selectp)).
+For example, we can use the scoring matrix generated above
+(Fig. \@ref(fig:dpsegdemo), stored due to option `store.matrix=TRUE`)
+and test different parameters $P$, $\jump$, $\lmin'>\lmin$ and
+$\lmax'<\lmax$ more efficiently (section \@ref(benchmark)). This
+approach is also used in the `scanP` function (section
+\@ref(selectp)).
 
-```{r precalcmatrix}
-## use the scoring matrix from previous run for generic recursion,
+```{r, include=FALSE}
+par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
+par(mfcol=c(1,1))
+```
+
+```{r matrix}
+## use the scoring matrix from a previous run for generic recursion,
 ## with store.matrix=TRUE, and test different parameters.
-segm <- dpseg(y=segs$SCR, jumps=jumps, P=2*P, minl=5, maxl=50) 
+segm <- dpseg(y=segs$SCR, jumps=jumps, P=2*P, minl=5, maxl=50)
 print(segm)
 ```
 
@@ -391,40 +501,10 @@ par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
 
 ```{r addlm, fig.cap="Compared to the first run above both, the larger $\\lmin=5$ and $P=0.0002$, contributed to get fewer segments, while the lower $\\lmax=50$ split the last segment in two."}
 
-## add lm-based regression coefficients
-segm <- addLm(segm, x=x, y=y)
+## add lm-based regression coefficients and original x/y data
+segm <- addLm(segm, x=oddata$Time, y=log(oddata[,"A2"]))
 plot(segm)
 ```
-
-## Alternative Scoring Functions {#alternative}
-
-The performance of different scoring functions and penalty parameters
-depends on the type of data. Using the non-monotonic, sine-based
-[example data from the `RcppDynProg` R
-package](https://win-vector.com/2018/12/31/introducing-rcppdynprog/)
-[@Mount2019], we can first use `scanP` to test different penalties for
-different scoring functions. Here, `dpseg` yields the intended
-segmentation with the default scoring function (`type="var"`) and a
-negative penalty, while the Pearson correlation (`type="cor"`) worked
-well with default penalty $P=0$:
-
-
-```{r rcppdynprogdata, warning=FALSE, message=FALSE, fig.cap="Segmentation of the test data from the RcppDynProg package with the default scoring function, negative variance of residuals (left), and with Pearson correlation (right).", fig.height = 5.4, fig.width = 8}
-
-## example from https://winvector.github.io/RcppDynProg/articles/SegmentationL.html
-set.seed(2018)
-d <- data.frame(x = 0.05*(1:(300))) # ordered in x
-d$y_real <- sin((0.3*d$x)^2) 
-d$y <- d$y_real + 0.25*rnorm(length(d$y_real))
-
-par(mfrow=c(2,2))
-scanP(x=d$x, y=d$y, P=seq(-0.005,0,length.out=50), verb=0) # note: no messages by verb=0
-scanP(x=d$x, y=d$y, P=seq(-0.05,0,length.out=50), type="cor", verb=0)
-plot(dpseg(x=d$x, y=d$y, P=-.0025, verb=0)) 
-plot(dpseg(x=d$x, y=d$y, type="cor", verb=0))
-```
-
-
 
 ## Custom Scoring Functions {#generic}
 
@@ -459,7 +539,7 @@ knitr::include_graphics(c("figures/customscoring-1.png"))
 
 
 
-# Benchmarking
+# Benchmarking {#benchmark}
 
 The implementation of equation \@ref(eq:recurl) is straightforward.
 Section \@ref(appi) shows a fully functional implementation in
@@ -1063,7 +1143,7 @@ $$
 \begin{equation}
 s_r^2 = \frac{1}{n-1} \sum r_i^2
 = \frac{1}{n-1}\left(S_{yy} - \frac{S_{xy}^2}{S_{xx}}\right)
-= \Var(y) - \frac{\Cov(x,y)^2}{\Var(x)}\,,
+= \Var(r) = \Var(y) - \frac{\Cov(x,y)^2}{\Var(x)}\,,
 (\#eq:var)
 \end{equation}
 $$
