@@ -111,6 +111,10 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
 
   // variances
   long double Syy, Sxx, Sxy;
+  // straight lines, count cases of Sxx=0 or Syy=0
+  int cnt_sxx0 = 0;
+  int cnt_syy0 = 0;
+  
   // RECURSION
   for ( int j=1; j<N; j++ ) {
 
@@ -196,12 +200,12 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
       // TODO: allow to set r2=cor=1 as option?
       if ( Syy==0.0 & (type == "r2" | type == "cor") ) {
 	scr = - 1.0; // interpreting as r2=cor=0
-	warning("Syy==0: equal y-values or numeric cancellation in segment, setting score to -1 (r2=cor=0).");
+	cnt_syy0++;
       }
       // vertical lines, Sxy=Sxx=0, all values undefined
       if ( Sxx==0.0 ) {
       	scr = - std::numeric_limits<double>::infinity();
-      	warning("Sxx==0: equal x-values or numeric cancellation in segment, setting score to -infinity.");
+	cnt_sxx0++;
       }
       
       // get S[i-jumps]
@@ -251,6 +255,13 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
       icor[j] = cori[idx];
     }
   }
+
+  // WARNINGS
+  if ( cnt_syy0>0 )
+    warning("Syy==0: equal y-values or numeric cancellation in segment, score was set to -1 (r2=cor=0). This occurred %d times.", cnt_syy0);
+  if ( cnt_sxx0>0 )
+    warning("Sxx==0: equal x-values or numeric cancellation in segment, score was set to -infinity. This occurred %d times.", cnt_sxx0);
+
 
   // store recorded values
   List values;
