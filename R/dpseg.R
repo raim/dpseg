@@ -266,6 +266,10 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     ## rm NA and infinite values (may appear due to frequent log(y) input
     if ( !"matrix" %in% class(y) ) {
         if ( missing(x) ) x <- seq_along(y) # TODO: efficient equispaced algo
+
+        if ( length(x)!=length(y) )
+            stop("'x' and 'y' lengths differ")
+        
         x.orig <- x
         y.orig <- y
         rm <- is.na(y)|is.infinite(y)
