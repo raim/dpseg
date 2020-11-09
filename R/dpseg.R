@@ -288,7 +288,8 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     if ( missing(backtrace) )
         backtrace <- backtrace_c
     if ( missing(recursion) ) {
-        if ( verb>0 ) cat(paste("using recursion_linreg_c\n"))
+        if ( verb>0 )
+            cat(paste0("using 'recursion_linreg_c' with type '", type, "'\n"))
         recursion <- recursion_linreg_c
     }
 
