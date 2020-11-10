@@ -113,7 +113,8 @@ $$
 
 where $\hat y_i$ is the linear model and $\bar y$ the mean of the
 original data, see section \@ref(appii) and equation \@ref(eq:r2) for
-details.
+details. It's square root, the Pearson correlation can also be used
+as scoring function (`type="cor"`).
 
 <!--; in R: `summary(lm(y~x))$r.squared -1`.-->
 
@@ -124,9 +125,9 @@ default penalty parameter of $P=0$.
 $R^2$ depends on the slope (eq. \@ref(eq:r2)) and will score poorly
 for segments without slope (Fig.  \@ref(fig:lines) and
 \@ref(fig:custom), section \@ref(lines)).  The negative variance of
-the residuals between data and the regression line, $-\Var(r)$, does
-not depend on the slope (eq. \@ref(eq:var)) and is for many cases the
-better choice
+the residuals $r_i=y_i - \hat y_i$ between data and the regression
+line does not depend on the slope (eq. \@ref(eq:var)) and is for many
+cases the **better choice and the default** in `dpseg` (`type="var"`):
 
 $$
 \begin{equation}
@@ -135,7 +136,7 @@ $$
 \end{equation}
 $$
 
-and this is the **default**  `type="var"` in `dpseg`.
+
 
 Notably, incremental calculation of the variances (section
 \@ref(appii)) allows for the computationally efficient implementation
@@ -253,10 +254,13 @@ function.
 
 ## Basic
 
-The main function `dpseg` returns an object of class `dpseg` and
-results can be inspected by `print`, `plot` and `predict` methods.
+The main function `dpseg` takes $x$ and $y$ vectors of equal lengths
+as input and returns an object of class `dpseg`. This results object
+can be inspected by `print` and `plot` methods. A `predict` method
+returns $y$ values and specified novel $x$ values at the straight
+line segments.
 
-The result object is a simple list (`S3` object) with the list item
+The results object is a simple list (`S3` object) with the list item
 `segments` as the main result: a table (data frame) that lists the
 start and end x-values of the segments, the start and end indices in
 the data vectors, the linear regression coefficients and
@@ -376,25 +380,27 @@ sp <- scanP(x=x, y=y, P=seq(-.01,.1,length.out=50), plot=TRUE)
 ## Scoring Functions: $-\mathrm{Var}(r)$ vs. $R^2$ {#alternative}
 
 The performance of the different built-in scoring functions depends on
-the type of data and the goal of the user. The central distinction is
-whether the data comprises horizontal lines with zero slope or whether
-only segments with non-negative slopes are expected.
+the type of data and the goal of the user. 
 
-The default scoring function, the negative variance of
-residuals ($-\Var(r)$, `type="var"`), is independent of the slope
-of segments (eq. \@ref(var)) and is recommended in most cases.
+The default scoring function, the negative variance of residuals
+(`type="var"`, $-\Var(r)$), is independent of the slope of segments
+(eq. \@ref(eq:var)) and is recommended in most cases.
 
 Only when looking explicitly for segmentation of zig-zag like data
 with only increases and decreases, the coefficient of determination
-($R^2$, `type="r2"`) or its square root, Pearson's correlation
-(`type="cor"`), may be better choices
-(Fig. \@ref(fig:rcppdynprogdata)). In `dpseg`, these are not used in
-the sense of a goodness-of-fit measure but in their mathematical meaning:
-how well can $x$ explain variation in $y$? Lines with low slope score
-worse than steeper lines (see slope $b_1$ in eq. \@ref(eq:r2)).
+(`type="r2"`, $R^2$) or its square root, Pearson's correlation
+(`type="cor"`), may be better choices. In `dpseg`, these are not
+used in the sense of a goodness-of-fit measure but in their
+mathematical meaning as a measure of (linear) correlation: how well
+can $x$ explain variation in $y$? Lines with low slope score worse
+than steeper lines (see slope $b_1$ in eq. \@ref(eq:r2)). This
+behaviour is exemplified in the sections \@ref(example), \@ref(lines),
+and \@ref(generic). Figure \@ref(fig:rcppdynprogdata)) provides an
+example where the solution is stable over a broader range of
+penalty $P$ when scoring by the Pearson correlation.
 
 
-### Data Example: negative penalties and correlation-based scoring.
+### Data Example: $P<0$ and Correlation-based Scoring. {#example}
 
 Using the non-monotonic, sine-based [example data from the
 `RcppDynProg` R
@@ -422,26 +428,41 @@ plot(dpseg(x=d$x, y=d$y, P=-.0025, verb=0))
 plot(dpseg(x=d$x, y=d$y, type="cor", verb=0))
 ```
 
-### Straight Lines: $Var(y)=0$ or $Var(x)=0$. {#lines}
+### Straight Lines with Zero Variance. {#lines}
 
-Experimental data may contain many short horizontal or vertical data
-stretches as artefacts of lacking measurement sensitivity. This could
-interfere with proper segmentation. Such issues can be avoided by
-preprocessing of the data, e.g., collapsing adjacent points of equal
-$y$ (or $x$) values to a mean $x$ (or $y$) value.
+Experimental data may contain short horizontal or vertical data
+stretches, e.g., as artefacts of low measurement sensitivity. For
+such segments the calculation of the scoring function involves
+division by 0 and undefined values.
 
+For a horizontal straight line with $\Var(y)=0$ (top panel in
+Fig. \@ref(fig:lines)), i.e., a short segment of $x$ values with equal
+$y$ values, the $R^2$ and Pearson correlation measures are undefined
+(eq. \@ref(eq:r2)). `dpseg` will set them to 0, their minimal value,
+consistent with their general behaviour to favor sloped and ignore
+horizontal segments. The variance of residuals can be calculated
+(eq. \@ref(eq:var)) as $\Var(r)=0$ and the segments can be detected
+with the default scoring function (top left panel in
+Fig. \@ref(fig:lines)).
 
-TODO: ... Var(x)/Var(y)=0, r2/cor/var(res) are undefined:
-implementation: set r2/cor to 0 and issue warning ...
+For a vertical line with $\Var(x)=0$ (lower panel in
+Fig. \@ref(fig:lines)), i.e., different $y$ values at equal $x$, all
+measures are undefined (eq. \@ref(eq:r2) and \@ref(eq:var)). `dpseg`
+will set the scoring function to $-\infty$, effectively ignoring them
+in segmentation. The data points will be part of adjacent or spanning
+segments. If such cases are present in the data between intended
+segments, it may be advisable to use `jumps=TRUE` to allow for split
+segments and discrete jumps between adjacent segments (see section
+\@ref(jumps)).
 
 
 ```{r lines, warning=FALSE, message=FALSE, fig.cap="Effect of straight vertical (top) or horizontal (bottom) lines.", fig.height = 5.4, fig.width = 8}
-x <- c(1:5,rep(5,10),6:10) # several equal x values
-y <- 1:length(x) 
+y <- c(1:5,rep(5,10),6:10) # several equal y values
+x <- 1:length(y) 
 par(mfrow=c(2,2))
-plot(dpseg(x=x, y=y, type="var", verb=0)) # vertical line
+plot(dpseg(x=x, y=y, type="var", verb=0)) # horizontal line
 plot(dpseg(x=x, y=y, type="r2", verb=0))
-plot(dpseg(x=y, y=x, type="var", verb=0)) # horizontal line
+plot(dpseg(x=y, y=x, type="var", verb=0)) # vertical line, flip x<->y
 plot(dpseg(x=y, y=x, type="r2", verb=0))
 
 ```
@@ -450,15 +471,15 @@ plot(dpseg(x=y, y=x, type="r2", verb=0))
 
 Per default, `dpseg` assumes that adjacent segments are linked, that
 is: the last data point of a segment is also the first data point of
-the next adjacent segment.  The option \code{jumps=TRUE} allows to
+the next adjacent segment.  Setting the option `jumps=TRUE` allows to
 obtain segments that do not share their start and end points (see
 $\jump$ in eq. \@ref(eq:recur)).  This can be useful if the data
 contains discrete jumps between adjacent segments
-(Fig. \@ref{fig:jumps}).
+(Fig. \@ref(fig:jumps)).
 
 ```{r jumps, warning=FALSE, message=FALSE, fig.cap="Handling discrete jumps in data: the default behaviour adds a third segment across the discrete jump between segments (left panel). Allowing for such jumps by setting option `jumps=TRUE` correctly identifies the jump and the two adjacent segments (right panel).", fig.height = 2.7, fig.width = 8}
 x <- c(1:10) 
-y <- c(1:(-1+length(x)/2), 2+(length(x)/2):length(x))
+y <- c(1:4,7:12) # discrete jump between two lines
 par(mfcol=c(1,2))
 plot(dpseg(x=x, y=y, type="var", jumps=FALSE, verb=0))
 plot(dpseg(x=x, y=y, type="var", jumps=TRUE, verb=0))
@@ -502,7 +523,7 @@ coefficients (via `lm`) for the calculated segments:
 par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
 ```
 
-```{r addlm, fig.cap="Compared to the first run above both, the larger $\\lmin=5$ and $P=0.0002$, contributed to get fewer segments, while the lower $\\lmax=50$ split the last segment in two."}
+```{r addlm, fig.cap="Compared to the first run (Fig. \\@ref(fig:dpsegdemo)) both, the higher $\\lmin=5$ and higher $P=0.0002$, contributed to get fewer segments, while the lower $\\lmax=50$ split the last segment in two."}
 
 ## add lm-based regression coefficients and original x/y data
 segm <- addLm(segm, x=oddata$Time, y=log(oddata[,"A2"]))
@@ -533,7 +554,7 @@ segn <- dpseg(x=x, y=y, jumps=jumps, P=.99, scoref=score_rsq, add.lm=TRUE)
 plot(segn) 
 ```
 
-```{r custom, echo=FALSE, fig.cap="Note, that as above a meaningful penalty term $P$ should be close to the optimal value of the scoring function, here $R^2=1$."}
+```{r custom, echo=FALSE, fig.cap="Note, that as above a meaningful penalty term $P$ should be close to the optimal value of the scoring function, here $R^2=1$. Further note, that the $R^2$ measure depends on the slope and misses a short almost horizontal segment around $x=20$ that is detected by the $-\\mathrm{Var}(r)$ default scoring function."}
 
 # NOTE: since running custom scoring functions takes long,
 # the results were pre-calculated for the vignette
@@ -1046,21 +1067,24 @@ and both, r-squared (`type="r2"`) and Pearson correlation
 where -1 is subtracted (eq. \@ref(eq:scorer2)) to allow a consistent
 default penalty parameter $P=0$.
 
-### Variance of Residuals: $s_r^2$ {#var}
+### Variance of Residuals: $\mathrm{Var}(r)$ {#var}
 
-The r-squared value reflects a direct linear dependence of $y$ on $x$
-values, and depends on the slope $b_1\ne0$. When segmenting a curve
-into linear parts, the $R^2$-based goodness-of-fit measure ignores
-regions without change in $y$ at $b_1\approx 0$, where data spreads
-around a mean value $\bar y= b_0$. This can be seen in Figure
-\@ref(fig:custom) where a short "horizontal" segment of the data is
+The r-squared value ($R^2$) reflects a direct linear dependence of $y$
+on $x$ values, and depends on the slope $b_1\ne0$. $R^2$ actually
+measures correlation between $x$ and $y$, or how well **changes** in
+$y$ depend on changes in $x$. A horizontal line has no correlation,
+$y$ does not change with $x$. When segmenting data into linear
+parts, $R^2$-based measures ignore regions without change in $y$
+at $b_1\approx 0$, where data spreads around a mean value $\bar y=
+b_0$.  This can be seen in Figures \@ref(fig:lines) and
+\@ref(fig:custom) where a short horizontal segment of the data is
 ignored when using $R^2$ as scoring functions.
 
 Minimization of the variance of the residuals is independent of the
 slope and is thus a better optimization criterium for such cases:
 
 $$
-s_r^2 = \frac{1}{n-1} \sum (r_i-\bar r)^2= \frac{1}{n-1} \sum r_i^2\;,
+\Var(r) = s_r^2 = \frac{1}{n-1} \sum (r_i-\bar r)^2= \frac{1}{n-1} \sum r_i^2\;,
 $$
 
 where $\sum r_i = \bar r=0$ follows from the condition of the
@@ -1144,9 +1168,9 @@ and the variance of the residuals as:
 
 $$
 \begin{equation}
-s_r^2 = \frac{1}{n-1} \sum r_i^2
+\Var(r) = s_r^2 = \frac{1}{n-1} \sum r_i^2
 = \frac{1}{n-1}\left(S_{yy} - \frac{S_{xy}^2}{S_{xx}}\right)
-= \Var(r) = \Var(y) - \frac{\Cov(x,y)^2}{\Var(x)}\,,
+= \Var(y) - \frac{\Cov(x,y)^2}{\Var(x)}\,,
 (\#eq:var)
 \end{equation}
 $$
@@ -1154,10 +1178,26 @@ $$
 which allows incremental calculation from the expanded forms of the
 sum of squares $S_{xy}$, $S_{xx}$ and $S_{xy}$ in equation \@ref(eq:sos).
 
-The negative $-s_r^2$ is used as the default scoring function
-(`type="var"`, eq. \@ref(eq:score)) of `dpseg`.
+The negative variance of the residuals, $-\Var(r)$, is used as the
+default scoring function (`type="var"`, eq. \@ref(eq:score)) of
+`dpseg`.
 
-TODO: ... Var(x)/Var(y)=0, r2/cor/var(res) are undefined:
-implementation: set r2/cor to 0 and issue warning ...
+### Special Cases: $\mathrm{Var}=$.
+
+Vertical segments in the data with $\Var(x)=0$, i.e., multiple $y$
+values at $x$, lead to division by 0 for all scoring functions
+(eq. \@ref(eq:r2) and \@ref(eq:var)). These cases are detected by
+`dpseg` and the scoring functions set to $-\infty$ and a warning
+issued. The data points will be part of adjacent or spanning segments
+(Section \@ref(lines)).
+
+Horizontal lines segments in the data with $\Var(y)=0$ and slope
+$b_1=0$, i.e., equal $y$ values at adjacent $x$, lead to division by
+zero in the correlation-based scoring functions (eq. \@ref(eq:r2)).
+Here, `dpseg` will set $R^2=0$ and issue a warning if
+correlation-based scoring is used (`type="r2"` and `type="cor"`). The
+scoring functions will evaluate to their minimum. This is consistent
+with the general behaviour of these scoring functions to favor
+sloped over flat segments.
 
 # References
