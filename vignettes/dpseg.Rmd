@@ -254,7 +254,7 @@ function.
 
 ## Basic
 
-The main function `dpseg` takes $x$ and $y$ vectors of equal lengths
+The main function `dpseg` takes $x$ and $y$ vectors of equal length
 as input and returns an object of class `dpseg`. This results object
 can be inspected by `print` and `plot` methods. A `predict` method
 returns $y$ values and specified novel $x$ values at the straight
