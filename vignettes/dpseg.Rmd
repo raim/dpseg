@@ -455,17 +455,22 @@ segments, it may be advisable to use `jumps=TRUE` to allow for split
 segments and discrete jumps between adjacent segments (see section
 \@ref(jumps)).
 
+For both cases, `dpseg` will issue a summarized warning if it was
+relevant for the used scoring function, with the counts of occurrences
+of such cases:
 
-```{r lines, warning=FALSE, message=FALSE, fig.cap="Effect of straight vertical (top) or horizontal (bottom) lines.", fig.height = 5.4, fig.width = 8}
+
+```{r lines, warning=TRUE, message=FALSE, fig.cap="Effect of straight vertical (top) or horizontal (bottom) lines.", fig.height = 5.4, fig.width = 8}
 y <- c(1:5,rep(5,10),6:10) # several equal y values
 x <- 1:length(y) 
 par(mfrow=c(2,2))
-plot(dpseg(x=x, y=y, type="var", verb=0)) # horizontal line
+plot(dpseg(x=x, y=y, type="var", verb=0)) # Var(y)=0, horizontal line
 plot(dpseg(x=x, y=y, type="r2", verb=0))
-plot(dpseg(x=y, y=x, type="var", verb=0)) # vertical line, flip x<->y
+plot(dpseg(x=y, y=x, type="var", verb=0)) # Var(x)=0, vertical line, flip x<->y
 plot(dpseg(x=y, y=x, type="r2", verb=0))
 
 ```
+
 
 ## Discrete Jumps between Segments {#jumps}
 
@@ -1189,7 +1194,7 @@ values at a single $x$ value, lead to division by 0 for all scoring
 functions (eq. \@ref(eq:r2) and \@ref(eq:var)). These cases are
 detected by `dpseg`, the scoring functions are set to $-\infty$, and a
 warning issued. The data points will be part of adjacent or spanning
-segments (Section \@ref(lines)).
+segments.
 
 Horizontal segments in the data with $\Var(y)=0$ and slope $b_1=0$,
 i.e., equal $y$ values at adjacent $x$, lead to division by zero in
@@ -1199,5 +1204,7 @@ scoring is used (`type="r2"` and `type="cor"`). The scoring functions
 will evaluate to their minimum. This is consistent with the general
 behaviour of correlation-based scoring functions to favor sloped
 ($|b_1|>0$) over flat ($b_1\approx 0$) segments.
+
+Both cases are exemplified in Section \@ref(lines).
 
 # References
