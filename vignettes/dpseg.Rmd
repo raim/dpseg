@@ -428,7 +428,7 @@ plot(dpseg(x=d$x, y=d$y, P=-.0025, verb=0))
 plot(dpseg(x=d$x, y=d$y, type="cor", verb=0))
 ```
 
-### Straight Lines with Zero Variance. {#lines}
+### Vertical and Horizontal Lines with Zero Variance. {#lines}
 
 Experimental data may contain short horizontal or vertical data
 stretches, e.g., as artefacts of low measurement sensitivity. For
@@ -456,8 +456,8 @@ segments and discrete jumps between adjacent segments (see section
 \@ref(jumps)).
 
 For both cases, `dpseg` will issue a summarized warning if it was
-relevant for the used scoring function, with the counts of occurrences
-of such cases:
+relevant for the used scoring function, and providing the counts of
+occurrences of such cases during the recursion:
 
 
 ```{r lines, warning=TRUE, message=FALSE, fig.cap="Effect of straight vertical (top) or horizontal (bottom) lines.", fig.height = 5.4, fig.width = 8}
@@ -1187,24 +1187,29 @@ The negative variance of the residuals, $-\Var(r)$, is used as the
 default scoring function (`type="var"`, eq. \@ref(eq:score)) of
 `dpseg`.
 
-### Special Cases: $\mathrm{Var}=0$.
+### Special Cases: $\mathrm{Var}=0$. {#lines_theory}
 
 Vertical segments in the data with $\Var(x)=0$, i.e., multiple $y$
 values at a single $x$ value, lead to division by 0 for all scoring
 functions (eq. \@ref(eq:r2) and \@ref(eq:var)). These cases are
 detected by `dpseg`, the scoring functions are set to $-\infty$, and a
 warning issued. The data points will be part of adjacent or spanning
-segments.
+segments (bottom panels in Fig. \@ref(lines)).
 
 Horizontal segments in the data with $\Var(y)=0$ and slope $b_1=0$,
-i.e., equal $y$ values at adjacent $x$, lead to division by zero in
-the correlation-based scoring functions (eq. \@ref(eq:r2)).  Here,
-`dpseg` will set $R^2=0$ and issue a warning if correlation-based
-scoring is used (`type="r2"` and `type="cor"`). The scoring functions
-will evaluate to their minimum. This is consistent with the general
+i.e., equal $y$ values at adjacent $x$, lead to division by 0 in the
+correlation-based scoring functions (eq. \@ref(eq:r2)).  Here, `dpseg`
+will set $R^2=0$ and issue a warning if correlation-based scoring is
+used (`type="r2"` and `type="cor"`). The scoring functions will
+evaluate to their minimum. This is consistent with the general
 behaviour of correlation-based scoring functions to favor sloped
-($|b_1|>0$) over flat ($b_1\approx 0$) segments.
+($|b_1|>0$) over flat ($b_1\approx 0$) segments. The default scoring
+function based on the variance of residuals (eq. \@ref(eq:var)) is not
+affected and will detect such segments (top left panel in
+Fig. \@ref(lines)).
 
-Both cases are exemplified in Section \@ref(lines).
+
+Both cases are exemplified in Section \@ref(lines) and Figure
+\@ref(lines).
 
 # References
