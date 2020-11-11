@@ -84,22 +84,24 @@ $`i`$ and $`j`$ is defined, eg. some goodness-of-fit measure such as the
 negative variance of the residuals
 
 ```math
-\text{score}(i,j) = -s_r^2
+\text{score}(i,j) = -\mathrm{Var}(r) 
 ```
 
 of a straight line fitted through data points from points $`i`$ to
-$`j`$. $`P`$ is a penalty term, and $`P>0`$ allows to fine-tune segment
+$`j`$. $`P`$ is a penalty term, and $`P`$ allows to fine-tune segment
 lengths. At constant scores it will accumulate in $`S_j`$ (subtracted
-for each $`i`$), forcing the algorithm to "wait" until a higher score
-is reached. Similarly, initialization of $`S_0>0`$ to a relatively
-large value avoids spurious segments of length 1 at $`j=1`$ by
-enforcing a break-point before $`i=1`$. $`S_1`$ has to be initialized
-to $`S_1=-P`$.
+for each $`i`$). $`P>0`$ forces the algorithm to "wait" until a higher score
+is reached, thus yielding longer segments. $`P<0`$ will give shorter
+segments.
+
+If the data does not contain horizontal segments and only zig-zag-like
+trends are to be segmented, correlation-based scoring functions may
+perform better: the r-squared value (`type="r2"`) or the Pearson
+correlation (`type="cor"`).
 
 Discontinuous jumps between adjacent segments can be allowed with
 $`\mathcal{J} =1`$, while segment borders (break-points) are part of
-both left and right segments with $`\mathcal{J} =0`$, (in which case
-$`S_0`$ has no effect).
+both left and right segments with default $`\mathcal{J} =0`$.
 
 
 See the package vignette (`vignette("dpseg")`) for details.
