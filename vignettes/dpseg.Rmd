@@ -76,7 +76,7 @@ segment between points $i$ and $j$ is defined.
 
 The break-point penalty term $P$ sets bounds on segment lengths and
 should be chosen close to the optimal value of the scoring function
-(section \@ref(selectp)).  Higher $P$ will yield longer segments, and
+(Section \@ref(selectp)).  Higher $P$ will yield longer segments, and
 especially for non-monotonic data $P$ lower than the optimal value for
 the scoring function can work better.
 
@@ -106,55 +106,49 @@ directly as a scoring function (`type="r2"` in `dpseg`):
 
 $$
 \begin{equation}
-\text{score}(i,j)= \frac{\sum (\hat y_i - \bar y)^2}{\sum (y_i - \bar y)^2}-1 = \frac{\Cov(x,y)^2}{\Var(x)\Var(y)} -1 = R^2 - 1\;,
+\text{score}(i,j) = R^2 - 1 = \frac{\sum (\hat y_i - \bar y)^2}{\sum (y_i - \bar y)^2}-1\;,
 (\#eq:scorer2)
 \end{equation}
 $$
 
 where $\hat y_i$ is the linear model and $\bar y$ the mean of the
-original data, see section \@ref(appii) and equation \@ref(eq:r2) for
-details. It's square root, the Pearson correlation can also be used
-as scoring function (`type="cor"`).
-
-<!--; in R: `summary(lm(y~x))$r.squared -1`.-->
-
-Subtraction of 1 simply aligns different scoring functions in `dpseg`
-at $\text{score} \le 0$ and thereby allows the use of a consistent
-default penalty parameter of $P=0$.
+original data, see Section \@ref(appii) and equation \@ref(eq:r2) for
+details. Its square root, the Pearson correlation can also be used as
+scoring function (`type="cor"`).  Subtraction of 1 simply aligns
+different scoring functions in `dpseg` at $\text{score} \le 0$ and
+thereby allows the use of a consistent default penalty parameter of
+$P=0$.
 
 $R^2$ depends on the slope (eq. \@ref(eq:r2)) and will score poorly
 for segments without slope (Fig.  \@ref(fig:lines) and
-\@ref(fig:custom), section \@ref(lines)).  The negative variance of
+\@ref(fig:custom), Section \@ref(lines)).  The negative variance of
 the residuals $r_i=y_i - \hat y_i$ between data and the regression
 line does not depend on the slope (eq. \@ref(eq:var)) and is for many
 cases the **better choice and the default** in `dpseg` (`type="var"`):
 
 $$
 \begin{equation}
-\text{score}(i,j)= - \frac{1}{n-1} \sum r_i^2 = -\Var(r)\;,
+\text{score}(i,j) = -\Var(r) = - \frac{1}{n-1} \sum r_i^2\;,
 (\#eq:score)
 \end{equation}
 $$
 
-
-
-Notably, incremental calculation of the variances (section
-\@ref(appii)) allows for the computationally efficient implementation
-(section \@ref(benchmark)) of the recursion in `dpseg`.
-
-See section \@ref(alternative) for a short discussion on the choice of
-the built-in scoring functions. Section \@ref(lines) discusses the
+See Section \@ref(scoring) for a short discussion on the choice of the
+built-in scoring functions. Section \@ref(lines) discusses the
 handling of straight horizontal or vertical lines (with zero variance)
-in the data. Section (\@ref(jumps)) exemplifies the handling of
-discrete jumps between adjacent segments. And sections
-\@ref(matrix)-\@ref(generic) introduce custom scoring options.
+in the data. And Sections \@ref(matrix) and \@ref(generic) introduce
+custom scoring options.
+
+Incremental calculation of the variances (Section \@ref(appii)) allows
+for a computationally efficient implementation (Section
+\@ref(benchmark)) of the recursion in `dpseg`.
 
 
 <!--in R: `-var(residuals(lm(y~x)))`.-->
 
 
 <!--Custom scoring functions can be passed as an argument to `dpseg` to
-test alternative optimization criteria (section \@ref(generic)).-->
+test alternative optimization criteria (Section \@ref(generic)).-->
 
 
 ## Backtracing 
@@ -289,7 +283,7 @@ lines(predict(segs),lty=2, lwd=3, col="yellow")
 ### Exploratory & Educational Movies
 
 For both, educational purposes or detailed evaluation of novel scoring
-functions (section \@ref(generic)) or parameters,
+functions (Section \@ref(generic)) or parameters,
 the `movie` function allows to visualize the performance of the
 dynamic programming as it progresses through the data:
 
@@ -364,7 +358,7 @@ number of segments with acceptable variance of residuals:
 
 `scanP` is more efficient than scanning over `dpseg` calls since it
 calculates the scoring function matrix only once and uses this matrix
-for scans over $P$ (section \@ref(matrix)).
+for scans over $P$ (Section \@ref(matrix)).
 
 
 ```{r, include=FALSE}
@@ -377,7 +371,7 @@ par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
 sp <- scanP(x=x, y=y, P=seq(-.01,.1,length.out=50), plot=TRUE)
 ```
 
-## Scoring Functions: $-\mathrm{Var}(r)$ vs. $R^2$ {#alternative}
+## Scoring Functions: $-\mathrm{Var}(r)$ vs. $R^2$ {#scoring}
 
 The performance of the different built-in scoring functions depends on
 the type of data and the goal of the user. 
@@ -394,8 +388,8 @@ used in the sense of a goodness-of-fit measure but in their
 mathematical meaning as a measure of (linear) correlation: how well
 can $x$ explain variation in $y$? Lines with low slope score worse
 than steeper lines (see slope $b_1$ in eq. \@ref(eq:r2)). This
-behaviour is exemplified in the sections \@ref(example), \@ref(lines),
-and \@ref(generic). Figure \@ref(fig:rcppdynprogdata)) provides an
+behaviour is exemplified in the Sections \@ref(example), \@ref(lines),
+and \@ref(generic). Figure \@ref(fig:rcppdynprogdata) provides an
 example where the solution is stable over a broader range of
 penalty $P$ when scoring by the Pearson correlation.
 
@@ -452,7 +446,7 @@ will set the scoring function to $-\infty$, effectively ignoring them
 in segmentation. The data points will be part of adjacent or spanning
 segments. If such cases are present in the data between intended
 segments, it may be advisable to use `jumps=TRUE` to allow for split
-segments and discrete jumps between adjacent segments (see section
+segments and discrete jumps between adjacent segments (see Section
 \@ref(jumps)).
 
 For both cases, `dpseg` will issue a summarized warning if it was
@@ -501,8 +495,8 @@ vector).
 For example, we can use the scoring matrix generated above
 (Fig. \@ref(fig:dpsegdemo), stored due to option `store.matrix=TRUE`)
 and test different parameters $P$, $\jump$, $\lmin'>\lmin$ and
-$\lmax'<\lmax$ more efficiently (section \@ref(benchmark)). This
-approach is also used in the `scanP` function (section
+$\lmax'<\lmax$ more efficiently (Section \@ref(benchmark)). This
+approach is also used in the `scanP` function (Section
 \@ref(selectp)).
 
 ```{r, include=FALSE}
@@ -578,7 +572,7 @@ with segment length restrictions a linear regression with base R's
 `lm` function is performed $(n-1)*(\lmax-\lmin+1)$ times.
 
 A more efficient implementation calculates the linear regression
-parameters incrementally (eq. \@ref(eq:score) and section \@ref(appii))
+parameters incrementally (eq. \@ref(eq:score) and Section \@ref(appii))
 while looping through the data.  Benchmarking of different
 implementations, using a growth curve of a culture of *Escherichia
 coli* cells, showed that this incremental implementation was about 2
