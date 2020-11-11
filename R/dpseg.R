@@ -113,8 +113,8 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #' See the \code{vignette("dpseg")} for the theory and details on the
 #' choice of scoring functions and selection of the penalty parameter
 #' P.
-#' @param x x-values, not used if \code{y} is a scoring function
-#'     matrix
+#' @param x x-values, generated as \code{1:length(y)} if missing and
+#'     not used if \code{y} is a scoring function matrix,
 #' @param y y-values, or a pre-calculated scoring function matrix
 #'     \eqn{SCR_{i,j}} (eg. from a previous run of \code{dpseg}). See
 #'     section "Value" below for details on the structure \eqn{SCR_{i,j}}.
