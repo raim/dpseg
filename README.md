@@ -102,7 +102,8 @@ The above scoring function is the default in `dpseg`
 (`type="var"`). If the data does not contain horizontal segments and
 only zig-zag-like trends are to be segmented, correlation-based
 scoring functions may perform better: the r-squared value
-(`type="r2"`) or the Pearson correlation (`type="cor"`).
+(`type="r2"`) or its square root, the Pearson correlation
+(`type="cor"`).
 
 
 See the package vignette (`vignette("dpseg")`) for details.
