@@ -94,14 +94,15 @@ for each $`i`$). $`P>0`$ forces the algorithm to "wait" until a higher score
 is reached, thus yielding longer segments. $`P<0`$ will give shorter
 segments.
 
-If the data does not contain horizontal segments and only zig-zag-like
-trends are to be segmented, correlation-based scoring functions may
-perform better: the r-squared value (`type="r2"`) or the Pearson
-correlation (`type="cor"`).
-
 Discontinuous jumps between adjacent segments can be allowed with
 $`\mathcal{J} =1`$, while segment borders (break-points) are part of
 both left and right segments with default $`\mathcal{J} =0`$.
+
+The above scoring function is the default in `dpseg`
+(`type="var"`). If the data does not contain horizontal segments and
+only zig-zag-like trends are to be segmented, correlation-based
+scoring functions may perform better: the r-squared value
+(`type="r2"`) or the Pearson correlation (`type="cor"`).
 
 
 See the package vignette (`vignette("dpseg")`) for details.
