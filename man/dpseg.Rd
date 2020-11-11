@@ -11,8 +11,8 @@ dpseg(x, y, maxl, jumps = FALSE, P = 0, minl = 3, S0 = 1,
   store.matrix = FALSE, add.lm = FALSE, recursion, backtrace, ...)
 }
 \arguments{
-\item{x}{x-values, not used if \code{y} is a scoring function
-matrix}
+\item{x}{x-values, generated as \code{1:length(y)} if missing and
+not used if \code{y} is a scoring function matrix,}
 
 \item{y}{y-values, or a pre-calculated scoring function matrix
 \eqn{SCR_{i,j}} (eg. from a previous run of \code{dpseg}). See
