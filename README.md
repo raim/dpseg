@@ -88,11 +88,11 @@ negative variance of the residuals
 ```
 
 of a straight line fitted through data points from points $`i`$ to
-$`j`$. $`P`$ is a penalty term, and $`P`$ allows to fine-tune segment
+$`j`$. $`P`$ is a penalty term and allows to fine-tune segment
 lengths. At constant scores it will accumulate in $`S_j`$ (subtracted
-for each $`i`$). $`P>0`$ forces the algorithm to "wait" until a higher score
-is reached, thus yielding longer segments. $`P<0`$ will give shorter
-segments.
+for each $`i`$). $`P>0`$ forces the algorithm to "wait" until a higher
+score is reached, thus yielding longer segments. $`P<0`$ will give
+shorter segments.
 
 Discontinuous jumps between adjacent segments can be allowed with
 $`\mathcal{J} =1`$, while segment borders (break-points) are part of

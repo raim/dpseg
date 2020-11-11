@@ -288,13 +288,13 @@ the `movie` function allows to visualize the performance of the
 dynamic programming as it progresses through the data:
 
 ```{r, eval=FALSE}
-# use options frames, and res to control file size
+# use arguments frames and res to control file size
 movie(segs, format="gif", file.name="movie", path="pkg/vignettes/figures",
       frames=seq(1,length(x),3), delay=.3,res=50)
 ```
 
 This will plot each step of the algorithm and visualize the development
-of the scoring function. For this function to work, the option
+of the scoring function. For this function to work, the argument
 `store.matrix=TRUE` must be set in the call to `dpseg`.
 
 ```{r movie, echo=FALSE, fig.cap="Animation of the progress of the algorithm through the data (gray circles and right y-axis). The black vertical line is the current position $j$, and the black circles are the values of the scoring function $\\text{score}(i,j)$ for all $i<j$. The blue line was the $i_\\text{max}$ where the maximal value of the recursion $S_j$ was found. The thin red line indicates $j-\\lmin$. Colors indicate the final segmentation after backtracing. \\label{fig:movie}"}
@@ -305,25 +305,27 @@ knitr::include_graphics(c("figures/movie.gif"))
 
 
 
-## The Penalty Parameter $P$ {#selectp}
+## Fine-tuning Segment Length: The Penalty Parameter $P$ {#selectp}
 
-The minimal and maximal segment length parameters `minl` and `maxl`
-are the easiest way to restrict the algorithm (and memory usage) to
-certain segment lengths. However, this overrules potentially better
-segmentations with lower variance.
+The minimal and maximal segment length parameters $\lmin$ and $\lmax$
+(arguments `minl` and `maxl` of `dpseg`) are the easiest way to
+restrict the algorithm (and memory usage) to certain segment
+lengths. However, this overrules potentially better segmentations with
+lower variance.
 
 A more meaningful way to restrict segment lengths for given data is to
 explicitly allow higher variance of segments.  This can be achieved
-with the break-point penalty parameter $P$. This parameter can be
-directly used to tune segmentation. It can be chosen in the order of
-magnitude of the tolerated variances. A higher $P$ will allow higher
-variance of the individual segments and yield longer segments.
-
+with the break-point penalty parameter $P$ (argument `P`). This
+parameter can be directly used to tune segmentation. It can be chosen
+in the order of magnitude of the tolerated variances. A higher $P$
+will allow higher variance of the individual segments and will yield
+longer segments.  $P<0$ will reward break-points and yield more
+shorter segments.
 
 To choose an optimal $P$ for a given application, the package offers
 two functions: `estimateP` and `scanP`.  `estimateP` makes use of the
 excellent performance of base R's `smooth.spline` implementation and
-reports the variance of the residuals; option `plot=TRUE` allows to
+reports the variance of the residuals; argument `plot=TRUE` allows to
 evaluate results:
 
 ```{r, include=FALSE}
@@ -470,13 +472,13 @@ plot(dpseg(x=y, y=x, type="r2", verb=0))
 
 Per default, `dpseg` assumes that adjacent segments are linked, that
 is: the last data point of a segment is also the first data point of
-the next adjacent segment.  Setting the option `jumps=TRUE` allows to
+the next adjacent segment.  Setting the argument `jumps=TRUE` allows to
 obtain segments that do not share their start and end points (see
 $\jump$ in eq. \@ref(eq:recur)).  This can be useful if the data
 contains discrete jumps between adjacent segments
 (Fig. \@ref(fig:jumps)).
 
-```{r jumps, warning=FALSE, message=FALSE, fig.cap="Handling discrete jumps in data: the default behaviour adds a third segment across the discrete jump between segments (left panel). Allowing for such jumps by setting option `jumps=TRUE` correctly identifies the jump and the two adjacent segments (right panel).", fig.height = 2.7, fig.width = 8}
+```{r jumps, warning=FALSE, message=FALSE, fig.cap="Handling discrete jumps in data: the default behaviour adds a third segment across the discrete jump between segments (left panel). Allowing for such jumps by setting argument `jumps=TRUE` correctly identifies the jump and the two adjacent segments (right panel).", fig.height = 2.7, fig.width = 8}
 x <- c(1:10) 
 y <- c(1:4,7:12) # discrete jump between two lines
 par(mfcol=c(1,2))
@@ -493,7 +495,7 @@ matrix $\mathbf{S}_{ij}$ as argument `y` (instead of a numeric
 vector).
 
 For example, we can use the scoring matrix generated above
-(Fig. \@ref(fig:dpsegdemo), stored due to option `store.matrix=TRUE`)
+(Fig. \@ref(fig:dpsegdemo), stored due to argument `store.matrix=TRUE`)
 and test different parameters $P$, $\jump$, $\lmin'>\lmin$ and
 $\lmax'<\lmax$ more efficiently (Section \@ref(benchmark)). This
 approach is also used in the `scanP` function (Section
@@ -539,7 +541,7 @@ example, testing to use the coefficient of determination $R^2$
 (r-squared) for segmentation:
 
 Since our scoring function doesn't provide linear regression
-parameters, we can use the option `add.lm=TRUE`
+parameters, we can use the argument `add.lm=TRUE`
 to add intercept and slope data via base R's `lm`, required for the
 `predict` and `plot` methods.
 
