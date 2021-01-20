@@ -520,9 +520,11 @@ addLm <- function(dpseg,x,y) {
     else segments  <- dpseg
 
     ## get or add xy!
-    if ( missing(x) ) dpseg$xy$x
-    if ( missing(y) ) dpseg$xy$y
+    if ( missing(x) ) x <- dpseg$xy$x
+    if ( missing(y) ) y <- dpseg$xy$y
     else {
+        if ( !"dpseg" %in% class(dpseg) )
+            dpseg <- list()
         dpseg$xy <- grDevices::xy.coords(x=x, y=y)
         segments$x1 <- x[segments$start]
         segments$x2 <- x[segments$end]
