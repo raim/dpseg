@@ -454,6 +454,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     }
     
     ## add breakpoints in x coordinates!
+    ## TODO: add `\delta y = \delta x * slope` to allow sorting
     segs <- cbind.data.frame(x1=x[segs[,"start"]],
                              x2=x[segs[,"end"]],segs)
 
@@ -613,15 +614,29 @@ slopes <- function(x, y, segments, fits)  {
 #' and indices, and parameters from the recursion. See \code{\link{dpseg}}
 #' for details.
 #' @param x result object returned by function \code{\link{dpseg}}
-#' @param ... further arguments to \code{print.data.frame}
+#' @param n print maximally n segments (argument
+#' to \code{\link{print.data.frame}})
+#' @param ... further arguments to \code{\link{print.data.frame}}
 #' @export
-print.dpseg <- function(x, ...) {
-    cat(paste("\ndynamic programming-based segmentation of",
-             length(x$xy$x),"xy data points:\n\n"))
-    print(x$segments, ...)
+print.dpseg <- function(x, n=6, ...) {
+
+    cat(paste("\nDynamic programming-based segmentation of",
+              length(x$xy$x),"xy data points:\n\n"))
+
+    N <- nrow(x$segments)
+
+    if ( n<N ) {
+        print(head(x$segments, n=n/2), ...)
+        cat(paste0("...\n"))
+        print(tail(x$segments, n=n/2), ...)
+    } else 
+        print(x$segments, ...)
+
+    cat(paste("\nFound:", N, " segments.\n"))
     parms <- paste(paste(names(x$parameters),
                          x$parameters,sep=": "),collapse="; ")
-    cat(paste("\nParameters:", parms, "\n"))
+    cat(paste("Parameters:\n",
+              paste(rep("\t",length(parms)),parms,collapse="\n"), "\n"))
 }
 
 #' Predict method for `dpseg` segmentations

@@ -108,6 +108,11 @@ scoring functions may perform better: the r-squared value
 
 See the package vignette (`vignette("dpseg")`) for details.
 
+## TODO
+
+* add \delta y in result table to allow sorting by largest
+increase
+
 ## CHANGES
 
 ### Version 0.1.2: 

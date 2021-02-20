@@ -4,9 +4,19 @@
 \alias{dpseg_old}
 \title{inefficient \code{\link{dpseg}} implementation}
 \usage{
-dpseg_old(x, y, minl, maxl = length(x), P = 0, EPS,
-  store.matrix = FALSE, fitscoref = fitscore, fitf = linregf,
-  scoref = varscore, verb = 0)
+dpseg_old(
+  x,
+  y,
+  minl,
+  maxl = length(x),
+  P = 0,
+  EPS,
+  store.matrix = FALSE,
+  fitscoref = fitscore,
+  fitf = linregf,
+  scoref = varscore,
+  verb = 0
+)
 }
 \arguments{
 \item{x}{x-values}

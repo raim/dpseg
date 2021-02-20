@@ -4,8 +4,7 @@
 \alias{scanP}
 \title{Scan over different penalty \code{P} values}
 \usage{
-scanP(x, y, P, var = TRUE, use.matrix = TRUE, plot = TRUE,
-  verb = 1, ...)
+scanP(x, y, P, var = TRUE, use.matrix = TRUE, plot = TRUE, verb = 1, ...)
 }
 \arguments{
 \item{x}{x-values}

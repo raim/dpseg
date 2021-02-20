@@ -3,12 +3,27 @@
 \docType{package}
 \name{dpseg}
 \alias{dpseg}
-\alias{dpseg-package}
 \title{dpseg : linear segmentation by dynamic programming}
 \usage{
-dpseg(x, y, maxl, jumps = FALSE, P = 0, minl = 3, S0 = 1,
-  type = "var", scoref, verb = 1, move, store.values = TRUE,
-  store.matrix = FALSE, add.lm = FALSE, recursion, backtrace, ...)
+dpseg(
+  x,
+  y,
+  maxl,
+  jumps = FALSE,
+  P = 0,
+  minl = 3,
+  S0 = 1,
+  type = "var",
+  scoref,
+  verb = 1,
+  move,
+  store.values = TRUE,
+  store.matrix = FALSE,
+  add.lm = FALSE,
+  recursion,
+  backtrace,
+  ...
+)
 }
 \arguments{
 \item{x}{x-values, generated as \code{1:length(y)} if missing and

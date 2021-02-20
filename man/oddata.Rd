@@ -4,10 +4,12 @@
 \name{oddata}
 \alias{oddata}
 \title{Escherichia coli growth curves.}
-\format{A data frame with the measurement time in column 1 and
+\format{
+A data frame with the measurement time in column 1 and
     bacterial growth data (or blanks) in
     \code{2:ncol(oddata)}. Column names correspond to the well on
-    the microtiter plate.}
+    the microtiter plate.
+}
 \source{
 Tom Rohr, Anna Behle, Rainer Machne, HHU Duesseldorf, 2018
 }

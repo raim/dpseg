@@ -4,9 +4,21 @@
 \alias{movie}
 \title{Visualizes the \code{\link{dpseg}} segmentation recursion as a movie.}
 \usage{
-movie(dpseg, fix.ylim = TRUE, frames, delay = 0.1, repeat.last = 5,
-  ylab = "scoring function", ylab2 = "y", xlab = "x", path,
-  file.name = "dpseg_movie", format = "gif", res = 200, ...)
+movie(
+  dpseg,
+  fix.ylim = TRUE,
+  frames,
+  delay = 0.1,
+  repeat.last = 5,
+  ylab = "scoring function",
+  ylab2 = "y",
+  xlab = "x",
+  path,
+  file.name = "dpseg_movie",
+  format = "gif",
+  res = 200,
+  ...
+)
 }
 \arguments{
 \item{dpseg}{result object of class \code{\link{dpseg}} returned by

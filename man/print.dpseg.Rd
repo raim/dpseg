@@ -4,12 +4,15 @@
 \alias{print.dpseg}
 \title{Print method for linear segmentation result from \code{\link{dpseg}}.}
 \usage{
-\method{print}{dpseg}(x, ...)
+\method{print}{dpseg}(x, n = 6, ...)
 }
 \arguments{
 \item{x}{result object returned by function \code{\link{dpseg}}}
 
-\item{...}{further arguments to \code{print.data.frame}}
+\item{n}{print maximally n segments (argument
+to \code{\link{print.data.frame}})}
+
+\item{...}{further arguments to \code{\link{print.data.frame}}}
 }
 \description{
 Prints the main result table \code{x$segments}, segment coordinates
