@@ -127,4 +127,6 @@ and correlation-based scoring functions.
 * `dpseg` default recursion (Rcpp function `recursion_linreg_c`) now consistently handles Sxx=0 (vertical) and S=yy (horizontal) lines. TODO: add option to interpret Sxx=0 as perfect fit and r2=cor=1?
 
 
+### Version 0.1.3:
 
+* A new option `vlines` allows to suppress the vertical lines in the dpseg plot function.

@@ -718,11 +718,12 @@ predict.dpseg <- function(object, xout, ...) {
 #' @param main plot title, dpseg parameters will be plotted if missing
 #' @param res x-resolution factor for the predicted model line, the new
 #' coordinates \code{xout} are equispaced at \code{res*length(x)} points.
+#' @param vlines plot vertical lines at the breakpoints.
 #' @param ... arguments passed to default \code{\link{plot}} function
 #' @return Silently returns the \code{x$segments} table , with color values
 #' added if they were missing in the input.
 #' @export 
-plot.dpseg  <- function(x, delog=FALSE, col, main, res=10, ...) {
+plot.dpseg  <- function(x, delog=FALSE, col, main, res=10, vlines=TRUE, ...) {
 
     segs <- x$segments
     xy <- x$xy
@@ -761,8 +762,10 @@ plot.dpseg  <- function(x, delog=FALSE, col, main, res=10, ...) {
         lines(pr) # TODO: by segment and colored?
     } else warning(test[1])
 
-    abline(v=xy$x[segs[seq_len(nrow(segs)),"end"]])
-    abline(v=xy$x[segs[seq_len(nrow(segs)),"start"]],col=2,lty=2)
+    if ( vlines ) {
+        abline(v=xy$x[segs[seq_len(nrow(segs)),"end"]])
+        abline(v=xy$x[segs[seq_len(nrow(segs)),"start"]],col=2,lty=2)
+    }
     #segs[["colors"]] <- cols
     invisible(segs)
 }
