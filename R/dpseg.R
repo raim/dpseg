@@ -213,7 +213,7 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #' print(segs)
 #' 
 #' ## plot results (also see the movie method)
-#' plot(segs, delog=TRUE, log="y")
+#' plot(segs)
 #' 
 #' ## predict method
 #' plot(predict(segs), type="l")

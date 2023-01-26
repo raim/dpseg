@@ -171,7 +171,7 @@ segs <- dpseg(x=oddata$Time, y=log(oddata$A3), minl=5, P=0.0001, verb=1)
 print(segs)
 
 ## plot results (also see the movie method)
-plot(segs, delog=TRUE, log="y")
+plot(segs)
 
 ## predict method
 plot(predict(segs), type="l")

@@ -4,7 +4,7 @@
 \alias{plot.dpseg}
 \title{Plot method for a \code{\link{dpseg}} segmentation model.}
 \usage{
-\method{plot}{dpseg}(x, delog = FALSE, col, main, res = 10, ...)
+\method{plot}{dpseg}(x, delog = FALSE, col, main, res = 10, vlines = TRUE, ...)
 }
 \arguments{
 \item{x}{result object returned by function \code{\link{dpseg}}}
@@ -17,6 +17,8 @@
 
 \item{res}{x-resolution factor for the predicted model line, the new
 coordinates \code{xout} are equispaced at \code{res*length(x)} points.}
+
+\item{vlines}{plot vertical lines at the breakpoints.}
 
 \item{...}{arguments passed to default \code{\link{plot}} function}
 }
