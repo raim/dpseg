@@ -111,7 +111,10 @@ See the package vignette (`vignette("dpseg")`) for details.
 ## TODO
 
 * add \delta y in result table to allow sorting by largest
-increase
+increase,
+* find straight lines: enforce segments with slope=0 at 
+different heights (using jump=TRUE).
+
 
 ## CHANGES
 
