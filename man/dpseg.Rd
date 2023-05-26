@@ -90,15 +90,17 @@ Returns a list object of class \code{dpseg} (with
 \describe{
 
 \item{segments:}{main result table: a \code{data.frame} that lists
-    the start and end x-values of the segments, the start and end
-    indices (i,j) in the data vectors, the linear regression
-    coefficients and goodness-of-fit measures for the segments
-    (intercept, slope, r-squared, variance of residuals). If
-    \code{dpseg} was called with a pre-calculated scoring matrix,
-    the table only contains start and end indices i,j. If option
-    \code{add.lm=TRUE} or the result object was sent through
-    function \code{\link{addLm}} the table additionally contains
-    results from R's \code{lm}, indicated by an ".lm" suffix.}
+    the start and end x-values of the segments (columns `x1` and
+    `x1`), the start and end indices (i,j) in the data vectors
+    (columns `start` and `end`), and the linear regression
+    coefficients and goodness-of-fit measures for the segments in
+    columns: `intercept`, `slope`, `r2` (r-squared), and `var`
+    (variance of the residuals). If \code{dpseg} was called with a
+    pre-calculated scoring matrix, the table only contains start
+    and end indices i,j. If option \code{add.lm=TRUE} or the result
+    object was sent through function \code{\link{addLm}} the table
+    additionally contains results from R's \code{lm}, indicated by
+    an ".lm" suffix.}
 
 \item{S:}{results of the recursion, ie. \eqn{S_j} in above
     equation.}

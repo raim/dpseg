@@ -114,7 +114,7 @@ See the package vignette (`vignette("dpseg")`) for details.
 increase,
 * find straight lines: enforce segments with slope=0 at 
 different heights (using jump=TRUE).
-
+* improve manual sections on x1/x2 vs. start/end in results.
 
 ## CHANGES
 
