@@ -26,7 +26,9 @@ estimateP <- function(x, y, plot=FALSE, ...) {
     rm <- is.na(y)|is.infinite(y)
     x <- x[!rm]
     y <- y[!rm]
-    ys <- smooth.spline(x,y, ...)$y
+    ## NOTE: predict is necessary because smooth.spline
+    ## removes ties
+    ys <- predict(smooth.spline(x, y, ...), x=x)$y
     if ( plot ) {
         plot(x, y, cex=1, pch=19, col="#00000099")
         lines(x, ys, col="red", lwd=1.5)

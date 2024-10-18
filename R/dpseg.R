@@ -1,5 +1,5 @@
 #' dpseg : linear segmentation by dynamic programming
-#' @docType package
+#' @docType _PACKAGE
 #' @name dpseg
 #' @author Rainer Machne \email{machne@hhu.de}, Peter F. Stadler \email{studla@bioinf.uni-leipzig.de}
 #' 
