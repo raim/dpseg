@@ -384,7 +384,7 @@ The default scoring function, the negative variance of residuals
 
 Only when looking explicitly for segmentation of zig-zag like data
 with only increases and decreases, the coefficient of determination
-(`type="r2"`, $R^2$) or its square root, Pearson's correlation
+(`type="r2"`, $R^2$) or its square root, Pearson correlation
 (`type="cor"`), may be better choices. In `dpseg`, these are not
 used in the sense of a goodness-of-fit measure but in their
 mathematical meaning as a measure of (linear) correlation: how well
@@ -961,6 +961,18 @@ $$
 b_1 = \frac{\Cov(x,y)}{\Var(x)}\;.
 $$
 
+### Correlation and R-squared
+
+The fraction of variance in $y$ explained by a linear dependence on
+$x$ is often denoted as R-squared ($R^2$; see below: Coefficient of
+Determination) and is the square of the Pearson correlation $r$. The
+Pearson correlation is the covariance of x and y, divided by the
+square root of the product of the variances in x and y:
+
+$$
+r = \frac{\Cov(x,y)}{\Var(x)\Var(y)}\;.
+$$
+
 ### Standard Deviation & Standard Error
 
 Above symbols $s^2$ refer to the sum of squares or products and
@@ -1056,7 +1068,7 @@ for which we can obtain all values incrementally *via* the expanded
 forms of the sum of squares $S_{xy}$, $S_{xx}$ and $S_{xy}$ in
 equation \@ref(eq:sos).
 
-Notably, r-squared is also the squared version of the **Pearson
+Notably, R-squared is also the squared version of the **Pearson
 correlation** $r$:
 
 $$
