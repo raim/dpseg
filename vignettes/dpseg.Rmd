@@ -101,7 +101,7 @@ adjacent segments (Fig. \@ref(fig:jumps)).
 
 Segmentation into linear segments can be achieved by using a
 goodness-of-fit measure. Linear models are often evaluated by the
-coefficient of determination $R^2$ ("r-squared"), and we can use this
+coefficient of determination $R^2$ ("R-squared"), and we can use this
 directly as a scoring function (`type="r2"` in `dpseg`):
 
 $$
@@ -259,7 +259,7 @@ The results object is a simple list (`S3` object) with the list item
 start and end x-values of the segments, the start and end indices in
 the data vectors, the linear regression coefficients and
 goodness-of-fit measures for the segments (intercept, slope,
-r-squared, variance of residuals).
+R-squared, variance of residuals).
 
 
 ```{r dpsegdemo, fig.cap="Segmentation of a growth curve (*E. coli* in M9 minimal medium) by `dpseg`. Vertical lines indicate segment starts (dashed red) and ends (solid black). The `predict` method returns the piecewise linear model (dashed yellow).\\label{fig:dpseg}"}
@@ -538,7 +538,7 @@ a scoring matrix $\mathbf{S}_{ij}$ as described above, or by providing
 the `score(i,j)` function directly. The latter can be achieved by
 defining a score function with the signature as in the following
 example, testing to use the coefficient of determination $R^2$
-(r-squared) for segmentation:
+(R-squared) for segmentation:
 
 Since our scoring function doesn't provide linear regression
 parameters, we can use the argument `add.lm=TRUE`
@@ -1036,7 +1036,7 @@ SQT \def  \sum (y_i - \bar y)^2 = S_{yy}\;.
 
  
 Their ratio is the fraction of the total data spread that we can
-explain by our regression line, often denoted **r-squared**:
+explain by our regression line, often denoted **R-squared**:
 
 $$
 R^2 \def  \frac{SQE}{SQT}\;,
@@ -1075,14 +1075,14 @@ $$
 | r | = \sqrt{R^2} = \frac{| S_{xy} |}{\sqrt{S_{xx}S_{yy}}}  \;,
 $$
 
-and both, r-squared (`type="r2"`) and Pearson correlation
+and both, R-squared (`type="r2"`) and Pearson correlation
 (`type="cor"`) can be used as optional scoring functions of `dpseg`,
 where -1 is subtracted (eq. \@ref(eq:scorer2)) to allow a consistent
 default penalty parameter $P=0$.
 
 ### Variance of Residuals: $\mathrm{Var}(r)$ {#var}
 
-The r-squared value ($R^2$) reflects a direct linear dependence of $y$
+The R-squared value ($R^2$) reflects a direct linear dependence of $y$
 on $x$ values, and depends on the slope $b_1\ne0$. $R^2$ actually
 measures correlation between $x$ and $y$, or how well **changes** in
 $y$ depend on changes in $x$. A horizontal line has no correlation,
