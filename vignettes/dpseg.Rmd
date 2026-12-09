@@ -139,6 +139,26 @@ $$
 \end{equation}
 $$
 
+The residual sum of squares, i.e. the variance of residuals without
+the division by $n-1$, is available as `type="sse"`:
+
+$$
+\begin{equation}
+\text{score}(i,j) = -\text{SSE} = - \sum r_i^2\;.
+(\#eq:scoresse)
+\end{equation}
+$$
+
+In contrast to $-\Var(r)$, it grows with the segment length: a long
+segment that fits a little worse is split, where $-\Var(r)$ keeps
+it. With `jumps=TRUE` the total score, the negative residual sum of
+squares of the whole segmentation, is the objective of least-squares
+break-point methods, and `dpseg` with `type="sse"` finds the same
+break-points as `strucchange::breakpoints` [@Zeileis2002;
+@Zeileis2003], see Section \@ref(penalty). The penalty $P$ is then
+in units of $y^2$, and can be chosen by a rule (`P="bic"`, Section
+\@ref(penalty)).
+
 See Section \@ref(scoring) for a short discussion on the choice of the
 built-in scoring functions. Section \@ref(lines) discusses the
 handling of straight horizontal or vertical lines (with zero variance)
@@ -286,6 +306,23 @@ plot(segs)
 lines(predict(segs),lty=2, lwd=3, col="yellow")
 ```
 
+### Selecting One Segment: the Steepest {#steepest}
+
+Often only one segment is of interest, e.g. the steepest linear piece
+of a semi-log growth curve, whose slope is the maximal growth rate
+$\mu_\text{max}$, or the first linear piece. `selectSegment` returns
+it from a `dpseg` result, optionally only among segments with a
+minimal number of data points (`minl`) or a minimal $R^2$ (`r2`):
+
+```{r steepest}
+mu <- selectSegment(segs, "steepest", minl=5)
+mu[,c("x1","x2","slope","r2")]
+selectSegment(segs, "first", r2=0.99)[,c("x1","x2","slope","r2")]
+```
+
+`which="longest"`, `"last"` and `"flattest"` work the same way, and
+`absolute=TRUE` finds the steepest decrease as well.
+
 ### Exploratory & Educational Movies
 
 For both, educational purposes or detailed evaluation of novel scoring
@@ -378,6 +415,79 @@ par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
 ## NOTE: dpseg is slower for many segments!
 sp <- scanP(x=x, y=y, P=seq(-.01,.1,length.out=50), plot=TRUE)
 ```
+
+## Choosing $P$ by Rule, a Fixed Number of Segments, and the Penalty Path {#penalty}
+
+**A BIC-like rule, `P="bic"`.** With the residual sum of squares
+score (`type="sse"`) the total score of a segmentation is
+$-\text{SSE}$, and for independent Gaussian noise of variance
+$\sigma^2$ the Bayesian information criterion (BIC) becomes
+$\text{SSE} + c\,\sigma^2 \log(N)$ per segment, with $c=3$
+parameters per segment (intercept, slope and break-point). `selectP`
+calculates $P = c\,\sigma^2\log(N)$ and `dpseg(x, y, P="bic")`
+uses it (and `type="sse"`). The noise variance $\sigma^2$ is estimated by
+`estimateNoise`: each data point is compared with the line through
+its two neighbours, which removes any local linear trend, and the
+median absolute deviation of these differences is robust to the
+break-points themselves and to outliers. A small floor on
+$\sigma^2$ ($10^{-8}\Var(y)$) keeps $P>0$ for noise-free data.
+
+```{r bic, fig.cap="Segmentation with the BIC-like penalty rule."}
+estimateNoise(x, y)
+selectP(x, y)
+segb <- dpseg(x=x, y=y, P="bic", jumps=TRUE, verb=0)
+plot(segb)
+```
+
+The rule assumes independent noise around the lines. For
+autocorrelated data, e.g. random-walk-like series, it over-segments
+and $c$ must be much larger (`P=selectP(x, y, c=100)`).
+
+**Exactly $K$ segments.** If the number of segments is known,
+`dpseg(..., K=)` returns the best segmentation into exactly $K$
+segments, with any score type or a score matrix. This uses a separate
+recursion over the number of segments, $S_k(j) = \max_i
+S_{k-1}(i-\jump) + \text{score}(i,j)$, without a penalty; it takes
+about $K$ times longer than a run with a penalty. Unlike a search for
+the $P$ that gives $K$ segments, it always finds $K$ segments, also
+for numbers of segments that are not optimal for any $P$. The total
+score is returned as `score`. With `type="sse"` and `jumps=TRUE` this
+is the problem solved by `strucchange::breakpoints(y ~ x, h=minl,
+breaks=K-1)`, and the results are identical:
+
+```{r kseg}
+segk <- dpseg(x=x, y=y, type="sse", jumps=TRUE, K=4, minl=5, verb=0)
+segk$segments[,c("x1","x2","slope")]
+segk$score # -SSE
+```
+
+**The penalty path.** `penaltyPath` finds all distinct segmentations
+for a range of $P$, with the CROPS algorithm (Haynes, Eckley and
+Fearnhead, 2017): the total score of a segmentation with $K$ segments
+is $Q - KP$, with $Q$ the sum of the segment scores, so each
+segmentation is optimal on an interval of $P$, and these intervals
+are found with about twice as many runs of `dpseg` as there are
+distinct segmentations. The plot shows the number of segments against
+$P$ and the score $Q$ against the number of segments, where a kink
+("elbow") marks a number of segments beyond which further segments
+improve the fit only a little.
+
+```{r path, fig.height = 2.7, fig.width = 8, fig.cap="Penalty path for the residual sum of squares score: number of segments against $P$ (left) and score against the number of segments (right); the segmentation of the BIC-like rule is marked in red."}
+pp <- penaltyPath(x=x, y=y, type="sse", jumps=TRUE, P=c(1e-4, 1))
+head(pp$path)
+plot(pp, mark=nrow(segb$segments), log.P=TRUE)
+```
+
+Each row of `pp$path` gives the $P$ interval (`P.min`, `P.max`) of a
+segmentation, and `pp$segments` its segments; any $P$ in the interval,
+or `K`, reproduces it.
+
+For this growth curve the BIC-like rule gives many short segments
+(Fig. \@ref(fig:bic)): the curve bends smoothly and its measurement
+noise is small, so many lines fit significantly better than few. The
+penalty path shows that the score hardly improves beyond about 10
+segments, and a larger $P$ (or `K`) from this range may suit the
+purpose better.
 
 ## Scoring Functions: $-\mathrm{Var}(r)$ vs. $R^2$ {#scoring}
 
@@ -536,6 +646,40 @@ par(mai=c(.5,.5,.3,.5),mgp=c(1.2,.3,0),tcl=-.25, cex.main=.75)
 segm <- addLm(segm, x=oddata$Time, y=log(oddata[,"A2"]))
 plot(segm)
 ```
+
+### Custom Scores as a Matrix: Multivariate Data and 2-Point Segments {#custommatrix}
+
+Any score that is a sum over segments can be passed as a matrix, and
+this is as fast as the built-in scores: row $i$ is the first and
+column $j$ the last data point of a segment, higher values are
+better, and only entries with $\lmin \le j-i+1 \le \lmax$ are used
+(others may be `NA`). This allows, for example, multivariate data or
+scores other than linear fits; Kivikoski *et al.* segmented the
+composition of a microbial community over time with a summed
+Kullback-Leibler score passed this way [@Kivikoski2026]. As an
+example, two series with piecewise constant means are segmented
+jointly, with the negative sum of squared deviations from the segment
+means, summed over both series; a short 2-point segment requires
+`minl=2` (the smallest allowed value):
+
+```{r custommatrix, fig.height = 2.7, fig.width = 4}
+set.seed(3)
+N <- 40
+Y <- cbind(rep(c(0, 3, 1), c(10, 2, 28)), rep(c(1, -2, 0), c(10, 2, 28)))
+Y <- Y + matrix(rnorm(2*N, sd=0.1), N)
+SCR <- matrix(NA, N, N)
+for ( i in 1:(N-1) ) for ( j in (i+1):N )
+    SCR[i,j] <- -sum(apply(Y[i:j,,drop=FALSE], 2, function(v) sum((v-mean(v))^2)))
+segmv <- dpseg(y=SCR, minl=2, jumps=TRUE, P=0.5, verb=0)
+segmv$segments
+matplot(Y, type="b", pch=1, ylab="y")
+abline(v=segmv$segments$end[-nrow(segmv$segments)]+.5, col=2)
+```
+
+Since the matrix contains no $x,y$ data, the result only lists the
+segment indices; for linear segments `addLm` adds the fits (Section
+\@ref(matrix)). For large data the matrix needs $N^2$ memory; `maxl`
+limits the band of the matrix that is used, but not its size.
 
 ## Custom Scoring Functions {#generic}
 
