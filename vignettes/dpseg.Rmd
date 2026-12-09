@@ -1,6 +1,6 @@
 ---
 title: "Piecewise Linear Segmentation by Dynamic Programming"
-author: "Rainer Machne, Peter F. Stadler"
+author: "Rainer Machn&eacute;, Peter F. Stadler"
 date: "`r format(Sys.time(), '%d %m %Y')`"
 output:
     bookdown::html_document2:
