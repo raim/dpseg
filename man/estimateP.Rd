@@ -33,3 +33,8 @@ y <- log(oddata$A5)
 p <- estimateP(x=x, y=y, plot=TRUE)
 plot(dpseg(x=x, y=y, jumps=TRUE, P=round(p,3)))
 }
+\seealso{
+\code{\link{estimateNoise}} for other noise estimates
+    (\code{method="spline"} returns this value), and
+    \code{\link{selectP}} and \code{\link{penaltyPath}} to choose P.
+}

@@ -16,6 +16,9 @@
 #' @param ... parameters for \code{\link{smooth.spline}}
 #' @return Returns a double, variance of residuals of a spline fit
 #'     (\code{var(smooth.spline(x,y, ...)$y -y)})
+#' @seealso \code{\link{estimateNoise}} for other noise estimates
+#'     (\code{method="spline"} returns this value), and
+#'     \code{\link{selectP}} and \code{\link{penaltyPath}} to choose P.
 #' @examples
 #' x <- oddata$Time
 #' y <- log(oddata$A5)

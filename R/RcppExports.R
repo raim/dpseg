@@ -13,6 +13,14 @@ recursion_linreg_c <- function(x, y, maxl, jumps = 0L, P = 0, minl = 3L, S0 = 1.
     .Call('_dpseg_recursion_linreg_c', PACKAGE = 'dpseg', x, y, maxl, jumps, P, minl, S0, type, storem, storev, scoref)
 }
 
+recursion_linreg_K_c <- function(x, y, K, maxl, jumps = 0L, minl = 3L, type = "var") {
+    .Call('_dpseg_recursion_linreg_K_c', PACKAGE = 'dpseg', x, y, K, maxl, jumps, minl, type)
+}
+
+recursion_matrix_K <- function(y, K, maxl, jumps = 0L, minl = 3L) {
+    .Call('_dpseg_recursion_matrix_K', PACKAGE = 'dpseg', y, K, maxl, jumps, minl)
+}
+
 recursion_matrix <- function(x, y, maxl, jumps = 0L, P = 0, minl = 3L, S0 = 1.0, type = "matrix", storem = 0L, storev = 1L, scoref = "dummy") {
     .Call('_dpseg_recursion_matrix', PACKAGE = 'dpseg', x, y, maxl, jumps, P, minl, S0, type, storem, storev, scoref)
 }

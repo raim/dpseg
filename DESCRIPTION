@@ -1,6 +1,6 @@
 Package: dpseg
 Title: Piecewise Linear Segmentation by Dynamic Programming
-Version: 0.1.4
+Version: 0.2.0
 Date: 2026-12-09
 Authors@R: c(person("Rainer","Machne", role = c("aut", "cre"),
                    email = "machne@hhu.de",
@@ -25,6 +25,7 @@ Suggests:
     knitr,
     htmltools,
     RcppDynProg,
+    strucchange,
     microbenchmark,
     ggplot2,
     testthat (>= 3.0.0)

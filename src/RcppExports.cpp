@@ -54,6 +54,38 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// recursion_linreg_K_c
+List recursion_linreg_K_c(NumericVector x, NumericVector y, int K, int maxl, int jumps, int minl, String type);
+RcppExport SEXP _dpseg_recursion_linreg_K_c(SEXP xSEXP, SEXP ySEXP, SEXP KSEXP, SEXP maxlSEXP, SEXP jumpsSEXP, SEXP minlSEXP, SEXP typeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< int >::type K(KSEXP);
+    Rcpp::traits::input_parameter< int >::type maxl(maxlSEXP);
+    Rcpp::traits::input_parameter< int >::type jumps(jumpsSEXP);
+    Rcpp::traits::input_parameter< int >::type minl(minlSEXP);
+    Rcpp::traits::input_parameter< String >::type type(typeSEXP);
+    rcpp_result_gen = Rcpp::wrap(recursion_linreg_K_c(x, y, K, maxl, jumps, minl, type));
+    return rcpp_result_gen;
+END_RCPP
+}
+// recursion_matrix_K
+List recursion_matrix_K(NumericMatrix y, int K, int maxl, int jumps, int minl);
+RcppExport SEXP _dpseg_recursion_matrix_K(SEXP ySEXP, SEXP KSEXP, SEXP maxlSEXP, SEXP jumpsSEXP, SEXP minlSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type y(ySEXP);
+    Rcpp::traits::input_parameter< int >::type K(KSEXP);
+    Rcpp::traits::input_parameter< int >::type maxl(maxlSEXP);
+    Rcpp::traits::input_parameter< int >::type jumps(jumpsSEXP);
+    Rcpp::traits::input_parameter< int >::type minl(minlSEXP);
+    rcpp_result_gen = Rcpp::wrap(recursion_matrix_K(y, K, maxl, jumps, minl));
+    return rcpp_result_gen;
+END_RCPP
+}
 // recursion_matrix
 List recursion_matrix(NumericVector x, NumericMatrix y, int maxl, bool jumps, double P, int minl, double S0, String type, bool storem, bool storev, String scoref);
 RcppExport SEXP _dpseg_recursion_matrix(SEXP xSEXP, SEXP ySEXP, SEXP maxlSEXP, SEXP jumpsSEXP, SEXP PSEXP, SEXP minlSEXP, SEXP S0SEXP, SEXP typeSEXP, SEXP storemSEXP, SEXP storevSEXP, SEXP scorefSEXP) {
@@ -120,6 +152,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_dpseg_na_matrix", (DL_FUNC) &_dpseg_na_matrix, 1},
     {"_dpseg_backtrace_c", (DL_FUNC) &_dpseg_backtrace_c, 2},
     {"_dpseg_recursion_linreg_c", (DL_FUNC) &_dpseg_recursion_linreg_c, 11},
+    {"_dpseg_recursion_linreg_K_c", (DL_FUNC) &_dpseg_recursion_linreg_K_c, 7},
+    {"_dpseg_recursion_matrix_K", (DL_FUNC) &_dpseg_recursion_matrix_K, 5},
     {"_dpseg_recursion_matrix", (DL_FUNC) &_dpseg_recursion_matrix, 11},
     {"_dpseg_scoref_c", (DL_FUNC) &_dpseg_scoref_c, 10},
     {"_dpseg_scoref_oldc", (DL_FUNC) &_dpseg_scoref_oldc, 10},

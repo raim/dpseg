@@ -189,8 +189,10 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
 
       // score
       scr =  - std::numeric_limits<double>::infinity(); // compiler warning?
-      if ( type=="var" ) 
+      if ( type=="var" )
 	scr = -var;
+      else if ( type=="sse" )
+	scr = -(Syy - Sxy*slp); // residual sum of squares, = var*(n-1)
       else if ( type=="cor" )
 	scr = cor -1;
       else if ( type=="r2" )
@@ -207,13 +209,13 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
       	scr = - std::numeric_limits<double>::infinity();
 	cnt_sxx0++;
       }
-      
+
       // get S[i-jumps]
       double si1;
       if ( i-jumps == -1 )
 	si1 =  S0;
       else
-	si1 = S[i-jumps]; 
+	si1 = S[i-jumps];
 
       // CALCULATE SCORE
       si[idx] = si1 + scr - P;
@@ -228,7 +230,7 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
 	  cpti[idx] = ((sy[j]-sy[ij]) - slp*(sx[j]-sx[ij]))/n;
 	else
 	  cpti[idx] = ((sy[j]) - slp*(sx[j]))/n;
-	  
+
 	// goodness of fit measures for scoring function
 	vari[idx] = var;
 	rsqi[idx] = rsq;
@@ -237,7 +239,7 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
       if ( storem )
 	SCR(i,j) = scr;
     }
-    
+
     // GET MAXIMUM SCORE
     // S[j] = max S[i-shift] + score(i,j)
     S[j] = max(si);
@@ -265,17 +267,157 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
 
   // store recorded values
   List values;
-  if ( storev ) 
+  if ( storev )
     values = List::create(Named("ivar") =ivar, /* variance i+1 to j */
 			  Named("islp") =islp, /* slope i+1 to j */
 			  Named("icpt") =icpt, /* intercept i+1 to j*/
 			  Named("irsq") =irsq, /* r2 i+1 to j */
 			  Named("icor") =icor);/* cor i+1 to j */
-  
+
   return List::create(Named("S") = S,    /* scoring vector S(j) */
 		      Named("imax") = imax, /* back-tracing  */
 		      Named("values") = values,
-		      Named("SCR") = SCR);  
+		      Named("SCR") = SCR);
+}
+
+/// SEGMENTATION INTO EXACTLY K SEGMENTS
+/// S_k(j) = max_{j-maxl < i <= j-minl} S_{k-1}(i-jumps) + score(i,j),
+/// with S_1(j) = score(1,j): the first segment starts at the first
+/// data point, the last ends at the last. No penalty is used.
+
+// score(i,j) from running sums; the same formulas and special cases
+// as in recursion_linreg_c
+class LinregScore {
+public:
+  int type; // 0: var, 1: sse, 2: cor, 3: r2
+  std::vector<long double> sx, sy, sx2, sy2, sxy;
+  LinregScore(NumericVector x, NumericVector y, String stype) {
+    int N = x.length();
+    sx.resize(N); sy.resize(N); sx2.resize(N); sy2.resize(N); sxy.resize(N);
+    sx[0] = x[0]; sy[0] = y[0];
+    sx2[0] = x[0]*x[0]; sy2[0] = y[0]*y[0]; sxy[0] = y[0]*x[0];
+    for ( int j=1; j<N; j++ ) {
+      sx[j]  =  sx[j-1] + x[j];
+      sy[j]  =  sy[j-1] + y[j];
+      sx2[j] = sx2[j-1] + x[j]*x[j];
+      sy2[j] = sy2[j-1] + y[j]*y[j];
+      sxy[j] = sxy[j-1] + x[j]*y[j];
+    }
+    if ( stype=="var" ) type = 0;
+    else if ( stype=="sse" ) type = 1;
+    else if ( stype=="cor" ) type = 2;
+    else if ( stype=="r2" ) type = 3;
+    else stop("unknown score type");
+  }
+  // 0-based i <= j
+  double operator()(int i, int j) {
+    int ij = i-1;
+    int n = j-ij;
+    long double Syy, Sxx, Sxy;
+    if ( ij>=0 ) {
+      Syy = (sy2[j]-sy2[ij]) - (sy[j]-sy[ij])*(sy[j]-sy[ij])/n;
+      Sxx = (sx2[j]-sx2[ij]) - (sx[j]-sx[ij])*(sx[j]-sx[ij])/n;
+      Sxy = (sxy[j]-sxy[ij]) - (sx[j]-sx[ij])*(sy[j]-sy[ij])/n;
+    } else {
+      Syy = sy2[j] - sy[j]*sy[j]/n;
+      Sxx = sx2[j] - sx[j]*sx[j]/n;
+      Sxy = sxy[j] - sx[j]*sy[j]/n;
+    }
+    if ( Sxx==0.0 )
+      return - std::numeric_limits<double>::infinity();
+    if ( Syy==0.0 && type>=2 )
+      return -1.0;
+    long double slp = Sxy/Sxx;
+    long double scr;
+    if ( type==0 ) scr = -(Syy - Sxy*slp) / (n-1);
+    else if ( type==1 ) scr = -(Syy - Sxy*slp);
+    else if ( type==2 ) scr = std::sqrt(slp*Sxy/Syy) - 1;
+    else scr = slp*Sxy/Syy - 1;
+    return scr;
+  }
+};
+
+class MatrixScore {
+public:
+  NumericMatrix m;
+  MatrixScore(NumericMatrix SCR) : m(SCR) {}
+  double operator()(int i, int j) {
+    double s = m(i,j);
+    if ( ISNAN(s) ) return - std::numeric_limits<double>::infinity();
+    return s;
+  }
+};
+
+template <class F>
+List recursionK(F& score, int N, int K, int maxl, int jumps, int minl) {
+
+  const double ninf = - std::numeric_limits<double>::infinity();
+  NumericMatrix S(K, N);
+  IntegerMatrix imax(K, N);
+  std::fill( S.begin(), S.end(), ninf );
+  std::fill( imax.begin(), imax.end(), NA_INTEGER );
+
+  // first segment: from 0 to j
+  for ( int j=0; j<N; j++ ) {
+    int n = j+1;
+    if ( n>=minl && n<=maxl ) {
+      S(0,j) = score(0,j);
+      imax(0,j) = 0;
+    }
+  }
+  // k-th segment from i to j, previous segment ends at i-jumps
+  for ( int k=1; k<K; k++ ) {
+    for ( int j=0; j<N; j++ ) {
+      int ilo = std::max(j+1-maxl, 1); // i>0: first segment starts at 0
+      int ihi = j+1-minl;
+      double best = ninf;
+      int ibest = NA_INTEGER;
+      for ( int i=ilo; i<=ihi; i++ ) { // ascending: ties -> longest
+	int p = i - jumps;
+	if ( p<0 ) continue;
+	double sp = S(k-1,p);
+	if ( sp==ninf ) continue;
+	double cand = sp + score(i,j);
+	if ( cand > best ) {
+	  best = cand;
+	  ibest = i;
+	}
+      }
+      S(k,j) = best;
+      imax(k,j) = ibest;
+    }
+  }
+
+  // BACKTRACE, 1-based ends as from backtrace_c: c(1, e_1, ..., e_K)
+  double total = S(K-1,N-1);
+  NumericVector ends(K+1);
+  ends[0] = 1;
+  if ( total!=ninf ) {
+    int j = N-1;
+    for ( int k=K-1; k>=0; k-- ) {
+      ends[k+1] = j+1;
+      int i = imax(k,j);
+      j = i - jumps;
+    }
+  }
+  return List::create(Named("S") = S(K-1,_),
+		      Named("imax") = imax(K-1,_),
+		      Named("score") = total,
+		      Named("ends") = ends);
+}
+
+// [[Rcpp::export]]
+List recursion_linreg_K_c(NumericVector x, NumericVector y, int K, int maxl,
+			  int jumps=0, int minl=3, String type="var") {
+  LinregScore score(x, y, type);
+  return recursionK(score, x.length(), K, maxl, jumps, minl);
+}
+
+// [[Rcpp::export]]
+List recursion_matrix_K(NumericMatrix y, int K, int maxl,
+			int jumps=0, int minl=3) {
+  MatrixScore score(y);
+  return recursionK(score, y.nrow(), K, maxl, jumps, minl);
 }
 
 /// S_j = max_{j-maxl < i <= j-minl} S_[i-jumps] + scorematrix(i,j) - P

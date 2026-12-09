@@ -21,6 +21,7 @@ dpseg(
   add.lm = FALSE,
   recursion,
   backtrace,
+  K = NULL,
   ...
 )
 }
@@ -38,17 +39,30 @@ section "Value" below for details on the structure \eqn{SCR_{i,j}}.}
 segment ends are 1 index left of the segment starts}
 
 \item{P}{break-point penalty, increase to get longer segments with
-lower scores (eg. higher residual variance)}
+lower scores (eg. higher residual variance). Either a single
+number (negative values are allowed), or \code{"bic"} to choose
+it from the data by a BIC-like rule (see \code{\link{selectP}};
+this uses score \code{type="sse"}, which is then also the
+default \code{type}). Ignored when \code{K} is given.}
 
-\item{minl}{minimal segment length, \eqn{i\le j-minl}}
+\item{minl}{minimal segment length, \eqn{i\le j-minl}, in data
+points; at least 2. Note that a straight line fits 2 points
+exactly, so \code{minl=2} is mainly useful with custom score
+matrices (see section "Custom scores").}
 
 \item{S0}{initialization of \eqn{S_0}, choose high enough to avoid
 length 1 cutoffs at start}
 
 \item{type}{type of scoring function: available are "var" for
-"variance of residuals", "cor" for Pearson correlation, or "r2"
-for r-squared; see the package \code{vignette("dpseg")} for
-details.}
+"variance of residuals" (the default), "sse" for the residual
+sum of squares, "cor" for Pearson correlation, or "r2" for
+r-squared; all are used with a negative sign (or -1) so that
+higher scores are better; see the package
+\code{vignette("dpseg")} for details. With "sse" the total
+score is the negative residual sum of squares of the whole
+segmentation, as in least-squares break-point methods
+(e.g. \code{strucchange::breakpoints} with
+\code{jumps=TRUE}), and \code{P} is in units of squared y.}
 
 \item{scoref}{alternative scoring function}
 
@@ -74,6 +88,17 @@ and required for putative novel scoring functions \code{scoref}}
 used for debugging, benchmarking and development, and may be
 required to test novel scoring functions \code{scoref} and/or
 \code{recursion}}
+
+\item{K}{optional number of segments: if given, \code{dpseg}
+returns the segmentation into exactly \code{K} segments with the
+best total score, and \code{P} is not used. This runs a separate
+dynamic programming recursion over the number of segments
+(\eqn{S_k(j) = \max_i S_{k-1}(i-jumps) + score(i,j)}), which
+takes about \code{K} times longer than a run with a penalty P,
+and is not available with \code{scoref}. A segmentation with
+exactly \code{K} segments always exists for
+\code{K*minl <= N} (\code{jumps=TRUE}); an error is raised if
+none fits the \code{minl}/\code{maxl} constraints.}
 
 \item{...}{further arguments to \code{recursion}}
 }
@@ -127,13 +152,17 @@ Returns a list object of class \code{dpseg} (with
 \item{traceback:}{result of the call to the backtracing function:
     ends of the segments.}
 
+\item{score:}{only with argument \code{K}: the total score, the sum
+    of the scores of the K segments.}
+
 \item{xy:}{original x/y data (xy.coords).}
 
 \item{removed:}{index of NA/Inf values that were removed before
     running the alorithm.}
 
 \item{parameters:}{used parameters \code{P}, \code{jumps},
-    \code{maxl} and \code{minl}.}
+    \code{maxl} and \code{minl}, and \code{K} if given; with
+    \code{P="bic"} the numeric penalty that was used.}
 }
 }
 \description{
@@ -156,6 +185,21 @@ See the \code{vignette("dpseg")} for the theory and details on the
 choice of scoring functions and selection of the penalty parameter
 P.
 }
+\section{Custom scores}{
+ Any score that can be written as a sum over
+    segments can be used by passing a pre-calculated matrix
+    \eqn{SCR_{i,j} = score(i,j)} as \code{y} (\code{dpseg(y=SCR,
+    ...)}): row \code{i} is the first and column \code{j} the last
+    data point of a segment, higher values are better, and only
+    entries with \eqn{minl \le j-i+1 \le maxl} are used (others
+    may be \code{NA}). This works for multivariate data or for
+    scores other than linear fits, e.g. a summed Kullback-Leibler
+    divergence, and is as fast as the built-in scores; for a
+    segment of 2 points use \code{minl=2}. The result contains only
+    segment indices; \code{\link{addLm}} adds linear fits. See
+    the vignette for an example.
+}
+
 \examples{
 
 ## calculate linear segments in semi-log bacterial growth data

@@ -122,17 +122,40 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #'     \eqn{SCR_{i,j}} (eg. from a previous run of \code{dpseg}). See
 #'     section "Value" below for details on the structure \eqn{SCR_{i,j}}.
 #' @param maxl maximal segment length, \eqn{i\ge j-maxl}
-#' @param minl minimal segment length, \eqn{i\le j-minl}
+#' @param minl minimal segment length, \eqn{i\le j-minl}, in data
+#'     points; at least 2. Note that a straight line fits 2 points
+#'     exactly, so \code{minl=2} is mainly useful with custom score
+#'     matrices (see section "Custom scores").
 #' @param jumps allow for jumps between segments, if \code{TRUE}
 #'     segment ends are 1 index left of the segment starts
 #' @param P break-point penalty, increase to get longer segments with
-#'     lower scores (eg. higher residual variance)
+#'     lower scores (eg. higher residual variance). Either a single
+#'     number (negative values are allowed), or \code{"bic"} to choose
+#'     it from the data by a BIC-like rule (see \code{\link{selectP}};
+#'     this uses score \code{type="sse"}, which is then also the
+#'     default \code{type}). Ignored when \code{K} is given.
+#' @param K optional number of segments: if given, \code{dpseg}
+#'     returns the segmentation into exactly \code{K} segments with the
+#'     best total score, and \code{P} is not used. This runs a separate
+#'     dynamic programming recursion over the number of segments
+#'     (\eqn{S_k(j) = \max_i S_{k-1}(i-jumps) + score(i,j)}), which
+#'     takes about \code{K} times longer than a run with a penalty P,
+#'     and is not available with \code{scoref}. A segmentation with
+#'     exactly \code{K} segments always exists for
+#'     \code{K*minl <= N} (\code{jumps=TRUE}); an error is raised if
+#'     none fits the \code{minl}/\code{maxl} constraints.
 #' @param S0 initialization of \eqn{S_0}, choose high enough to avoid
 #'     length 1 cutoffs at start
 #' @param type type of scoring function: available are "var" for
-#'     "variance of residuals", "cor" for Pearson correlation, or "r2"
-#'     for r-squared; see the package \code{vignette("dpseg")} for
-#'     details.
+#'     "variance of residuals" (the default), "sse" for the residual
+#'     sum of squares, "cor" for Pearson correlation, or "r2" for
+#'     r-squared; all are used with a negative sign (or -1) so that
+#'     higher scores are better; see the package
+#'     \code{vignette("dpseg")} for details. With "sse" the total
+#'     score is the negative residual sum of squares of the whole
+#'     segmentation, as in least-squares break-point methods
+#'     (e.g. \code{strucchange::breakpoints} with
+#'     \code{jumps=TRUE}), and \code{P} is in units of squared y.
 #' @param scoref alternative scoring function
 #' @param store.values store scoring values (linear regression
 #'     results)
@@ -200,14 +223,30 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #' \item{traceback:}{result of the call to the backtracing function:
 #'     ends of the segments.}
 #'
+#' \item{score:}{only with argument \code{K}: the total score, the sum
+#'     of the scores of the K segments.}
+#'
 #' \item{xy:}{original x/y data (xy.coords).}
 #'
 #' \item{removed:}{index of NA/Inf values that were removed before
 #'     running the alorithm.}
 #'
 #' \item{parameters:}{used parameters \code{P}, \code{jumps},
-#'     \code{maxl} and \code{minl}.}
+#'     \code{maxl} and \code{minl}, and \code{K} if given; with
+#'     \code{P="bic"} the numeric penalty that was used.}
 #' }
+#' @section Custom scores: Any score that can be written as a sum over
+#'     segments can be used by passing a pre-calculated matrix
+#'     \eqn{SCR_{i,j} = score(i,j)} as \code{y} (\code{dpseg(y=SCR,
+#'     ...)}): row \code{i} is the first and column \code{j} the last
+#'     data point of a segment, higher values are better, and only
+#'     entries with \eqn{minl \le j-i+1 \le maxl} are used (others
+#'     may be \code{NA}). This works for multivariate data or for
+#'     scores other than linear fits, e.g. a summed Kullback-Leibler
+#'     divergence, and is as fast as the built-in scores; for a
+#'     segment of 2 points use \code{minl=2}. The result contains only
+#'     segment indices; \code{\link{addLm}} adds linear fits. See
+#'     the vignette for an example.
 #' @examples
 #' 
 #' ## calculate linear segments in semi-log bacterial growth data
@@ -227,7 +266,32 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
                   type="var", scoref, verb=1, move, 
                   store.values=TRUE, store.matrix=FALSE, add.lm=FALSE,
-                  recursion, backtrace, ...) {
+                  recursion, backtrace, K=NULL, ...) {
+
+    ## automatic penalty: P="bic" uses the sse score
+    P.rule <- NULL
+    if ( is.character(P) && length(P)==1 ) {
+        if ( !P %in% c("bic") )
+            stop("'P' must be a single finite number or \"bic\"")
+        P.rule <- P
+        if ( "matrix" %in% class(y) || !missing(scoref) )
+            stop("P=\"", P.rule, "\" needs x/y data and a built-in score type",
+                 ", not a score matrix or 'scoref'")
+        if ( missing(type) ) type <- "sse"
+        P <- 0 # set below, after removing NA/Inf values
+    }
+    ## segmentation into exactly K segments
+    if ( !is.null(K) ) {
+        if ( !is.numeric(K) || length(K)!=1 || !is.finite(K) ||
+             K<1 || K!=round(K) )
+            stop("'K' must be a single positive integer")
+        if ( !missing(scoref) )
+            stop("'K' is not available with 'scoref'; use a score matrix")
+        if ( !missing(P) && is.null(P.rule) )
+            warning("'P' is not used when 'K' is given")
+        P <- 0
+        P.rule <- NULL
+    }
 
 
     ## SELECT RECURSION
@@ -269,7 +333,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     if ( !is.numeric(P) || length(P)!=1 || !is.finite(P) )
         stop("'P' must be a single finite number")
     if ( missing(scoref) && !"matrix" %in% class(y) && missing(recursion) )
-        type <- match.arg(type, c("var", "cor", "r2"))
+        type <- match.arg(type, c("var", "sse", "cor", "r2"))
 
     ## 1) INPUT DATA PRE-PROCESSING
 
@@ -297,6 +361,9 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
         y <- y[!rm]
         if ( length(y)<2 )
             stop("no finite non-NA y values left!")
+
+        if ( !is.null(P.rule) )
+            P <- as.numeric(selectP(x=x, y=y, method=P.rule, type=type))
     }
 
     ## DEFAULT SCORING AND BACKTRACE FUNCTIONS
@@ -329,9 +396,9 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     if ( maxl>(N-jumps+move) ) maxl <- N - jumps + move
   
     ## correct minimal length
-    if ( minl<3 ) {
-        warning("minimal length ", minl, " too short, set to minl=3; N=",N)
-        minl <- 3
+    if ( minl<2 ) {
+        warning("minimal length ", minl, " too short, set to minl=2; N=",N)
+        minl <- 2
     }
     if ( minl>=maxl ) {
         warning("minimal length ", minl, " too long, set to maxl-1; maxl=",maxl)
@@ -351,7 +418,11 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     if ( verb>1 )
         print(parms)
 
-    if ( !missing(scoref) )
+    if ( !is.null(K) ) {
+        Sj <- recursionK(x=x, y=y, K=K, maxl=maxl, jumps=jumps,
+                         minl=minl, type=type, storem=store.matrix,
+                         verb=verb)
+    } else if ( !missing(scoref) )
         Sj <- recursion(x=x, y=y,maxl=maxl, jumps=jumps, P=P, minl=minl, S0=S0,
                         type=type, storem=store.matrix, storev=store.values,
                         scoref=scoref, ...)
@@ -364,11 +435,16 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     if ( verb>1 )
         cat(paste("done with recursion, back-tracing\n"))
 
-    ## move=1 shifts ends from S[i-1] score(i,j)
-    ends <- backtrace(Sj$imax, jumps=move)
-
-    ## fix first segment in S[i-1] score(i,j)
-    if ( move ) ends[1] <- ends[1]+1
+    if ( !is.null(K) ) {
+        ends <- Sj$ends
+        Sj$ends <- NULL
+    } else {
+        ## move=1 shifts ends from S[i-1] score(i,j)
+        ends <- backtrace(Sj$imax, jumps=move)
+        
+        ## fix first segment in S[i-1] score(i,j)
+        if ( move ) ends[1] <- ends[1]+1
+    }
     
     ## 3) RE-CREATE ORIGINAL DATA (removed Inf/NA values)
 
@@ -450,6 +526,8 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
         }
         ## correct intercepts!
         segs[,"intercept"] <- segs[,"intercept"] - segs[,"slope"]*x1
+    } else if ( store.values && !is.null(K) && type!="matrix" ) {
+        segs <- cbind(segs, segment_stats(x, y, segs))
     } else if ( store.values )
         warning("recursion didn't return fit values: can't `store.values`")
     
@@ -485,6 +563,10 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     Sj[["removed"]] <- which(rm)
     parms <- data.frame(type=type, minl=minl, maxl=maxl,
                         P=P, jumps=jumps, stringsAsFactors=FALSE)
+    if ( !is.null(K) ) {
+        parms$P <- NA
+        parms$K <- K
+    }
     Sj[["parameters"]] <- parms
     
     

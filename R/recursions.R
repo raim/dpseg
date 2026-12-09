@@ -5,6 +5,7 @@
 get_scoreij <- function(type) 
     get(paste0("scoreij","_",type), mode="function")
 scoreij_var <- function(i,j,x,y,...) -var(residuals(lm(y[i:j]~x[i:j], ...)))
+scoreij_sse <- function(i,j,x,y,...) -sum(residuals(lm(y[i:j]~x[i:j], ...))^2)
 scoreij_cor <- function(i,j,x,y,...) abs(cor(y[i:j], x[i:j], ...))-1
 scoreij_r2 <- function(i,j,x,y,...) summary(lm(y[i:j]~x[i:j], ...))$r.squared-1
 scoreij_r2adj <- function(i,j,x,y,...)
@@ -176,6 +177,7 @@ recursion_linreg <- function(x, y, maxl, jumps=0, P=0, minl=3, S0=1,
             
             ## scoring function: -var, r-squared-1 or Pearson-1 
             var <- -(Syy - Sxy*slp) / (n-1)
+            sse <- -(Syy - Sxy*slp)
             r2 <- slp*slp*Sxx/Syy -1
             cor <- abs(slp)*sqrt(Sxx/Syy) -1 # abs(cor), as in C++ and scoreij_cor
 
