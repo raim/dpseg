@@ -1,0 +1,29 @@
+## Year: DESCRIPTION has no Date field, so fall back on the CRAN
+## publication date, the packaging date, and finally the current year.
+year <- NULL
+for (fld in c("Date", "Date/Publication", "Packaged")) {
+    if (!is.null(meta[[fld]]) && !is.na(meta[[fld]])) {
+        year <- sub("^([0-9]{4}).*", "\\1", meta[[fld]])
+        if (grepl("^[0-9]{4}$", year)) break
+        year <- NULL
+    }
+}
+if (is.null(year)) year <- format(Sys.Date(), "%Y")
+
+note <- sprintf("R package version %s", meta$Version)
+
+bibentry(bibtype = "Manual",
+         header = "To cite package 'dpseg' in publications use:",
+         key = "dpseg",
+         title = "{dpseg}: Piecewise Linear Segmentation by Dynamic Programming",
+         author = c(person("Rainer", "Machn\u00e9",
+                           comment = c(ORCID = "0000-0002-1274-5099")),
+                    person("Peter F.", "Stadler")),
+         year = year,
+         note = note,
+         doi = "10.32614/CRAN.package.dpseg",
+         url = "https://CRAN.R-project.org/package=dpseg",
+         textVersion = paste0(
+             "Rainer Machn\u00e9, Peter F. Stadler (", year, "). ",
+             "dpseg: Piecewise Linear Segmentation by Dynamic Programming. ",
+             note, ". https://doi.org/10.32614/CRAN.package.dpseg"))

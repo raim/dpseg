@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use dpseg, please cite it as below (see also citation(\"dpseg\") in R)."
+type: software
+title: "dpseg: Piecewise Linear Segmentation by Dynamic Programming"
+abstract: >-
+  Piecewise linear segmentation of ordered data by a dynamic programming
+  algorithm, developed for time series data such as growth curves and for
+  genome-wide read-count data, with generic dynamic programming routines
+  to scan for segmentation parameters and test custom scoring functions.
+authors:
+  - family-names: Machné
+    given-names: Rainer
+    orcid: "https://orcid.org/0000-0002-1274-5099"
+  - family-names: Stadler
+    given-names: Peter F.
+version: 0.1.3
+doi: 10.32614/CRAN.package.dpseg
+identifiers:
+  - type: doi
+    value: 10.32614/CRAN.package.dpseg
+    description: CRAN package DOI
+repository-code: "https://github.com/raim/dpseg"
+url: "https://CRAN.R-project.org/package=dpseg"
+license: GPL-2.0-or-later
+keywords:
+  - R
+  - segmentation
+  - dynamic programming
+  - piecewise linear regression
+  - time series
