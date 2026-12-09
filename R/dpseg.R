@@ -1,23 +1,25 @@
-#' dpseg : linear segmentation by dynamic programming
-#' @docType _PACKAGE
-#' @name dpseg
+#' dpseg: piecewise linear segmentation by dynamic programming
+#'
+#' Piecewise linear segmentation of ordered data by a dynamic
+#' programming algorithm. The main function is \code{\link{dpseg}};
+#' see \code{vignette("dpseg")} for the theory, the scoring functions
+#' and the choice of the penalty parameter P.
 #' @author Rainer Machne \email{machne@hhu.de}, Peter F. Stadler \email{studla@bioinf.uni-leipzig.de}
-#' 
+#'
 ## @description Solves
 ## \code{S_j = max_{j-maxl < i <= j-minl} S_i + score(i+1,j) - P}, with
 ## score: -variance of residuals of a linear regression from i+1 to j, and
 ## P: a jump penality that implicitly regulates length.
-#' @section Dependencies: The package strictly depends only on \code{RcppEigen}.
+#' @section Dependencies: The package strictly depends only on \code{Rcpp}.
 #' All other dependencies are usually present in a
 #' basic installation (\code{stats}, \code{graphics}, \code{grDevices}).
-## @importFrom RcppEigen fastLm
 #' @importFrom utils head tail
 #' @importFrom grDevices dev.off jpeg
 #' @importFrom graphics abline arrows axis lines mtext par plot points
 #' @importFrom stats lm coef var predict cor residuals smooth.spline median
 #' @importFrom Rcpp evalCpp 
 #'@useDynLib dpseg
-NULL # this just ends the global package documentation
+"_PACKAGE"
 
 
 
