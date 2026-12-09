@@ -73,4 +73,5 @@ plot(pp)
 Haynes K, Eckley IA, Fearnhead P (2017). Computationally
     efficient changepoint detection for a range of penalties. Journal
     of Computational and Graphical Statistics 26(1):134-143.
+    \doi{10.1080/10618600.2015.1116445}
 }

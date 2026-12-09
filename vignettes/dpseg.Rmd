@@ -427,7 +427,7 @@ parameters per segment (intercept, slope and break-point). `selectP`
 calculates $P = c\,\sigma^2\log(N)$ and `dpseg(x, y, P="bic")`
 uses it (and `type="sse"`). The noise variance $\sigma^2$ is estimated by
 `estimateNoise`: each data point is compared with the line through
-its two neighbours, which removes any local linear trend, and the
+its two neighbours [@Gasser1986], which removes any local linear trend, and the
 median absolute deviation of these differences is robust to the
 break-points themselves and to outliers. A small floor on
 $\sigma^2$ ($10^{-8}\Var(y)$) keeps $P>0$ for noise-free data.
@@ -462,8 +462,7 @@ segk$score # -SSE
 ```
 
 **The penalty path.** `penaltyPath` finds all distinct segmentations
-for a range of $P$, with the CROPS algorithm (Haynes, Eckley and
-Fearnhead, 2017): the total score of a segmentation with $K$ segments
+for a range of $P$, with the CROPS algorithm [@Haynes2017]: the total score of a segmentation with $K$ segments
 is $Q - KP$, with $Q$ the sum of the segment scores, so each
 segmentation is optimal on an interval of $P$, and these intervals
 are found with about twice as many runs of `dpseg` as there are

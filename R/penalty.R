@@ -40,7 +40,7 @@
 #' @return Returns the estimated noise variance \eqn{\sigma^2}.
 #' @references Gasser T, Sroka L, Jennen-Steinmetz C (1986). Residual
 #'     variance and residual pattern in nonlinear regression.
-#'     Biometrika 73(3):625-633.
+#'     Biometrika 73(3):625-633. \doi{10.1093/biomet/73.3.625}
 #' @examples
 #' set.seed(1)
 #' x <- 1:200
@@ -197,6 +197,7 @@ selectP <- function(x, y, method=c("bic"), type="sse", c=3, sigma2,
 #' @references Haynes K, Eckley IA, Fearnhead P (2017). Computationally
 #'     efficient changepoint detection for a range of penalties. Journal
 #'     of Computational and Graphical Statistics 26(1):134-143.
+#'     \doi{10.1080/10618600.2015.1116445}
 #' @examples
 #' set.seed(1)
 #' x <- 1:200

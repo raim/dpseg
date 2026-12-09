@@ -62,5 +62,5 @@ estimateNoise(x, y, method="diff")
 \references{
 Gasser T, Sroka L, Jennen-Steinmetz C (1986). Residual
     variance and residual pattern in nonlinear regression.
-    Biometrika 73(3):625-633.
+    Biometrika 73(3):625-633. \doi{10.1093/biomet/73.3.625}
 }
