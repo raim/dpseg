@@ -8,7 +8,7 @@ abstract: >-
   genome-wide read-count data, with generic dynamic programming routines
   to scan for segmentation parameters and test custom scoring functions.
 authors:
-  - family-names: Machne
+  - family-names: Machné
     given-names: Rainer
     orcid: "https://orcid.org/0000-0002-1274-5099"
   - family-names: Stadler
