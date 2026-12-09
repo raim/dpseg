@@ -198,7 +198,7 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
 
       // horizontal lines, Sxy=Syy=0, r2/cor undefined
       // TODO: allow to set r2=cor=1 as option?
-      if ( (Syy==0.0) & ((type=="r2") | (type=="cor")) ) {
+      if ( (Syy==0.0) && ((type=="r2") || (type=="cor")) ) {
 	scr = - 1.0; // interpreting as r2=cor=0
 	cnt_syy0++;
       }
