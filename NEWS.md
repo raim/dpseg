@@ -57,9 +57,18 @@ do not change, except for an explicit `minl = 2` (see below).
 
 ## Documentation
 
-* Vignette: the sse score; new section on choosing P by rule, a fixed
-  number of segments and the penalty path; selecting the steepest
-  segment; custom score matrices for multivariate data.
+* The vignette is split into four: the general introduction
+  (`vignette("dpseg")`: theory, the score types including sse and wsse,
+  choosing P by rule, a fixed number of segments, the penalty path,
+  and the equivalence with `strucchange::breakpoints()`), and three
+  applications: `vignette("growthcurves")` (growth rates,
+  `selectSegment()`, noise that changes along the curve, wsse),
+  `vignette("genomic")` (RNA-seq coverage, count weights, BIC vs the
+  penalty path, piecewise linear vs constant) and
+  `vignette("customscores")` (score matrices, a Kullback-Leibler score
+  for community composition, 2-point segments).
+* New example data `rnaseq`: RNA-seq coverage of a yeast locus (2 kB),
+  derived from the example data of segmenTier (Machne et al. 2017).
 * Suggests strucchange, used in tests that check `type = "sse"`
   against `strucchange::breakpoints()`.
 

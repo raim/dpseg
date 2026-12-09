@@ -159,6 +159,23 @@ break-points as `strucchange::breakpoints` [@Zeileis2002;
 in units of $y^2$, and can be chosen by a rule (`P="bic"`, Section
 \@ref(penalty)).
 
+If the noise level differs between data points, the weighted residual
+sum of squares of a weighted linear regression, `type="wsse"` with
+weights $w_i$ (argument `weights`),
+
+$$
+\begin{equation}
+\text{score}(i,j) = - \sum w_i r_i^2\;,
+(\#eq:scorewsse)
+\end{equation}
+$$
+
+with $w_i = 1/\sigma_i^2$ measures each residual against its own noise
+level. By default the weights are the inverse of a local noise
+estimate, `1/estimateNoise(x, y, local=TRUE)`; for counts or
+log-transformed data they can be derived from the noise model, see
+the vignettes on growth curves and genomic data.
+
 See Section \@ref(scoring) for a short discussion on the choice of the
 built-in scoring functions. Section \@ref(lines) discusses the
 handling of straight horizontal or vertical lines (with zero variance)
@@ -272,6 +289,16 @@ function.
 
 # Usage
 
+Further vignettes show applications:
+
+* `vignette("growthcurves", package="dpseg")`: growth rates from
+  bacterial growth curves, noise that changes along the curve, and the
+  weighted score `type="wsse"`,
+* `vignette("genomic", package="dpseg")`: RNA-seq coverage along a
+  genomic locus,
+* `vignette("customscores", package="dpseg")`: custom scores as a
+  score matrix, multivariate data and 2-point segments.
+
 ## Basic
 
 The main function `dpseg` takes $x$ and $y$ vectors of equal length
@@ -305,23 +332,6 @@ print(segs)
 plot(segs)
 lines(predict(segs),lty=2, lwd=3, col="yellow")
 ```
-
-### Selecting One Segment: the Steepest {#steepest}
-
-Often only one segment is of interest, e.g. the steepest linear piece
-of a semi-log growth curve, whose slope is the maximal growth rate
-$\mu_\text{max}$, or the first linear piece. `selectSegment` returns
-it from a `dpseg` result, optionally only among segments with a
-minimal number of data points (`minl`) or a minimal $R^2$ (`r2`):
-
-```{r steepest}
-mu <- selectSegment(segs, "steepest", minl=5)
-mu[,c("x1","x2","slope","r2")]
-selectSegment(segs, "first", r2=0.99)[,c("x1","x2","slope","r2")]
-```
-
-`which="longest"`, `"last"` and `"flattest"` work the same way, and
-`absolute=TRUE` finds the steepest decrease as well.
 
 ### Exploratory & Educational Movies
 
@@ -418,6 +428,16 @@ sp <- scanP(x=x, y=y, P=seq(-.01,.1,length.out=50), plot=TRUE)
 
 ## Choosing $P$ by Rule, a Fixed Number of Segments, and the Penalty Path {#penalty}
 
+As an example, we use a simulated series of three lines with a jump
+between the first two, and independent Gaussian noise:
+
+```{r simdata}
+set.seed(1)
+xs <- 1:150
+ys <- c(0.3*xs[1:50], 25 - 0.2*(xs[51:100]-50), 5 + 0.4*(xs[101:150]-100)) +
+    rnorm(150)
+```
+
 **A BIC-like rule, `P="bic"`.** With the residual sum of squares
 score (`type="sse"`) the total score of a segmentation is
 $-\text{SSE}$, and for independent Gaussian noise of variance
@@ -427,21 +447,26 @@ parameters per segment (intercept, slope and break-point). `selectP`
 calculates $P = c\,\sigma^2\log(N)$ and `dpseg(x, y, P="bic")`
 uses it (and `type="sse"`). The noise variance $\sigma^2$ is estimated by
 `estimateNoise`: each data point is compared with the line through
-its two neighbours [@Gasser1986], which removes any local linear trend, and the
-median absolute deviation of these differences is robust to the
-break-points themselves and to outliers. A small floor on
+its two neighbours [@Gasser1986], which removes any local linear trend,
+and the median absolute deviation of these differences is robust to
+the break-points themselves and to outliers. A small floor on
 $\sigma^2$ ($10^{-8}\Var(y)$) keeps $P>0$ for noise-free data.
 
 ```{r bic, fig.cap="Segmentation with the BIC-like penalty rule."}
-estimateNoise(x, y)
-selectP(x, y)
-segb <- dpseg(x=x, y=y, P="bic", jumps=TRUE, verb=0)
+estimateNoise(xs, ys) # true value: 1
+selectP(xs, ys)
+segb <- dpseg(x=xs, y=ys, P="bic", jumps=TRUE, verb=0)
+segb$segments[,c("x1","x2","slope")]
 plot(segb)
 ```
 
-The rule assumes independent noise around the lines. For
-autocorrelated data, e.g. random-walk-like series, it over-segments
-and $c$ must be much larger (`P=selectP(x, y, c=100)`).
+The rule assumes independent noise of the same size along the data.
+For autocorrelated data, e.g. random-walk-like series or sequencing
+coverage, it over-segments and $c$ must be much larger
+(`P=selectP(x, y, c=100)`). If the noise level changes along the
+data, e.g. for log-transformed growth curves or counts, the weighted
+score `type="wsse"` (eq. \@ref(eq:scorewsse)) weights each point by its
+noise level, see `vignette("growthcurves", package="dpseg")`.
 
 **Exactly $K$ segments.** If the number of segments is known,
 `dpseg(..., K=)` returns the best segmentation into exactly $K$
@@ -453,60 +478,34 @@ the $P$ that gives $K$ segments, it always finds $K$ segments, also
 for numbers of segments that are not optimal for any $P$. The total
 score is returned as `score`. With `type="sse"` and `jumps=TRUE` this
 is the problem solved by `strucchange::breakpoints(y ~ x, h=minl,
-breaks=K-1)`, and the results are identical:
+breaks=K-1)` [@Zeileis2002; @Zeileis2003], and the results are
+identical (this is part of the package tests):
 
 ```{r kseg}
-segk <- dpseg(x=x, y=y, type="sse", jumps=TRUE, K=4, minl=5, verb=0)
+segk <- dpseg(x=xs, y=ys, type="sse", jumps=TRUE, K=4, minl=5, verb=0)
 segk$segments[,c("x1","x2","slope")]
 segk$score # -SSE
 ```
 
 **The penalty path.** `penaltyPath` finds all distinct segmentations
-for a range of $P$, with the CROPS algorithm [@Haynes2017]: the total score of a segmentation with $K$ segments
-is $Q - KP$, with $Q$ the sum of the segment scores, so each
-segmentation is optimal on an interval of $P$, and these intervals
-are found with about twice as many runs of `dpseg` as there are
-distinct segmentations. The plot shows the number of segments against
-$P$ and the score $Q$ against the number of segments, where a kink
-("elbow") marks a number of segments beyond which further segments
-improve the fit only a little.
+for a range of $P$, with the CROPS algorithm [@Haynes2017]: the total
+score of a segmentation with $K$ segments is $Q - KP$, with $Q$ the
+sum of the segment scores, so each segmentation is optimal on an
+interval of $P$, and these intervals are found with about twice as
+many runs of `dpseg` as there are distinct segmentations. The plot
+shows the number of segments against $P$ and the score $Q$ against
+the number of segments, where a kink ("elbow") marks a number of
+segments beyond which further segments improve the fit only a little.
 
 ```{r path, fig.height = 2.7, fig.width = 8, fig.cap="Penalty path for the residual sum of squares score: number of segments against $P$ (left) and score against the number of segments (right); the segmentation of the BIC-like rule is marked in red."}
-pp <- penaltyPath(x=x, y=y, type="sse", jumps=TRUE, P=c(1e-4, 1))
-head(pp$path)
+pp <- penaltyPath(x=xs, y=ys, type="sse", jumps=TRUE, P=c(1, 1e4))
+pp
 plot(pp, mark=nrow(segb$segments), log.P=TRUE)
 ```
 
 Each row of `pp$path` gives the $P$ interval (`P.min`, `P.max`) of a
 segmentation, and `pp$segments` its segments; any $P$ in the interval,
 or `K`, reproduces it.
-
-For this growth curve the BIC-like rule gives many short segments,
-most of them early in the curve (Fig. \@ref(fig:bic)). The rule
-assumes that the noise level is the same along the data, and this is
-not the case here: the measurement noise of the optical density is
-of about constant size, so on the log scale it is large at low OD,
-early in the curve, and small on the plateau. The single noise
-estimate reflects the many plateau points, and judged against it the
-early, noisy stretch is split into many short segments:
-
-```{r noiselocal}
-early <- x < 7 # OD < 0.15
-c(all=estimateNoise(x, y), early=estimateNoise(x[early], y[early]),
-  late=estimateNoise(x[!early], y[!early]))
-```
-
-A noise level that suits the noisy part can be passed to `selectP`,
-which here gives fewer segments:
-
-```{r bicearly}
-P <- selectP(x, y, sigma2=estimateNoise(x[early], y[early]))
-nrow(dpseg(x=x, y=y, type="sse", P=P, jumps=TRUE, verb=0)$segments)
-```
-
-The penalty path also shows that the score hardly improves beyond
-about 10 segments (Fig. \@ref(fig:path)), and a $P$ (or `K`) from this
-range may suit the purpose better.
 
 ## Scoring Functions: $-\mathrm{Var}(r)$ vs. $R^2$ {#scoring}
 
@@ -666,39 +665,9 @@ segm <- addLm(segm, x=oddata$Time, y=log(oddata[,"A2"]))
 plot(segm)
 ```
 
-### Custom Scores as a Matrix: Multivariate Data and 2-Point Segments {#custommatrix}
-
-Any score that is a sum over segments can be passed as a matrix, and
-this is as fast as the built-in scores: row $i$ is the first and
-column $j$ the last data point of a segment, higher values are
-better, and only entries with $\lmin \le j-i+1 \le \lmax$ are used
-(others may be `NA`). This allows, for example, multivariate data or
-scores other than linear fits; Kivikoski *et al.* segmented the
-composition of a microbial community over time with a summed
-Kullback-Leibler score passed this way [@Kivikoski2026]. As an
-example, two series with piecewise constant means are segmented
-jointly, with the negative sum of squared deviations from the segment
-means, summed over both series; a short 2-point segment requires
-`minl=2` (the smallest allowed value):
-
-```{r custommatrix, fig.height = 2.7, fig.width = 4}
-set.seed(3)
-N <- 40
-Y <- cbind(rep(c(0, 3, 1), c(10, 2, 28)), rep(c(1, -2, 0), c(10, 2, 28)))
-Y <- Y + matrix(rnorm(2*N, sd=0.1), N)
-SCR <- matrix(NA, N, N)
-for ( i in 1:(N-1) ) for ( j in (i+1):N )
-    SCR[i,j] <- -sum(apply(Y[i:j,,drop=FALSE], 2, function(v) sum((v-mean(v))^2)))
-segmv <- dpseg(y=SCR, minl=2, jumps=TRUE, P=0.5, verb=0)
-segmv$segments
-matplot(Y, type="b", pch=1, ylab="y")
-abline(v=segmv$segments$end[-nrow(segmv$segments)]+.5, col=2)
-```
-
-Since the matrix contains no $x,y$ data, the result only lists the
-segment indices; for linear segments `addLm` adds the fits (Section
-\@ref(matrix)). For large data the matrix needs $N^2$ memory; `maxl`
-limits the band of the matrix that is used, but not its size.
+Any score that is a sum over segments can be passed as a matrix,
+e.g. for multivariate data or for segments of only 2 data points
+(`minl=2`); see `vignette("customscores", package="dpseg")`.
 
 ## Custom Scoring Functions {#generic}
 

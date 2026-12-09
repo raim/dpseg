@@ -1,0 +1,122 @@
+---
+title: "dpseg: Custom Scores"
+author: "Rainer Machn&eacute;"
+date: "`r format(Sys.time(), '%d %m %Y')`"
+output:
+    bookdown::html_document2:
+        base_format: rmarkdown::html_vignette
+        toc: true
+        fig_caption: true
+bibliography: dpseg.bib
+vignette: >
+  %\VignetteIndexEntry{dpseg: Custom Scores}
+  %\VignetteEngine{knitr::rmarkdown}
+  \usepackage[utf8]{inputenc}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, fig.height = 3, fig.width = 6,
+                      fig.align = "center")
+```
+
+```{r, include=FALSE}
+par(mai=c(.5,.5,.3,.1), mgp=c(1.2,.3,0), tcl=-.25, cex.main=.75)
+```
+
+The dynamic programming recursion of `dpseg` (`vignette("dpseg")`)
+works for any score that is a sum over segments. Besides the built-in
+scores for linear segments, any such score can be passed as a
+pre-calculated matrix, and this is as fast as the built-in scores.
+This allows multivariate data, scores other than linear fits, and
+segments of only 2 data points.
+
+# The Score Matrix
+
+`dpseg(y=SCR, ...)` takes a matrix $SCR_{i,j} = \text{score}(i,j)$ of
+the segment from data point $i$ (row) to $j$ (column), $i<j$:
+
+* higher scores are better, and the total score of a segmentation is
+  the sum of its segment scores minus $P$ per segment,
+* only entries with $\ell_\text{min} \le j-i+1 \le \ell_\text{max}$
+  (arguments `minl` and `maxl`) are used; others may be `NA`,
+* with `jumps=TRUE` segments are disjoint (the next segment starts at
+  $j+1$); with `jumps=FALSE` they share their border point,
+* `minl=2` allows segments of 2 points (the smallest allowed value).
+  For straight lines this is meaningless, as a line fits 2 points
+  exactly, but not for other scores.
+
+The penalty `P` is in the units of the score. `K=` gives a
+segmentation into exactly $K$ segments, and `penaltyPath(y=SCR,
+P=c(Pmin, Pmax))` all segmentations over a range of penalties. The
+result contains only segment indices (`start`, `end`); `addLm` adds
+linear fits if they make sense.
+
+The matrix needs $N^2$ memory, so this suits series of up to some
+thousand points; `maxl` restricts the part of the matrix that is used,
+but not its size.
+
+# Example: Community Composition Over Time
+
+Kivikoski *et al.* followed the composition of a synthetic bacterial
+community over four years and segmented it into community states with
+a summed Kullback-Leibler score, passed to `dpseg` as a score matrix
+with `minl=2` [@Kivikoski2026]. A small simulated example of this
+kind: relative abundances of 6 species at 40 time points, from read
+counts, with three community states and a short transition state of 2
+time points.
+
+```{r community}
+library(dpseg)
+set.seed(1)
+states <- rbind(c(40, 30, 10, 10, 5, 5),
+                c(10, 10, 40, 10, 20, 10),
+                c(5, 5, 10, 40, 10, 30),
+                c(5, 30, 5, 20, 30, 10))
+truth <- rep(c(1, 2, 4, 3), c(15, 10, 2, 13))
+counts <- t(sapply(truth, function(s) rmultinom(1, 400, states[s,])))
+p <- (counts + 0.5) / rowSums(counts + 0.5) # relative abundances
+N <- nrow(p)
+```
+
+The score of a segment is the negative sum of the Kullback-Leibler
+divergences of each time point from the mean composition $\bar p$ of
+the segment, $\text{score}(i,j) = -\sum_{t=i}^{j} \sum_k p_{tk}
+\log(p_{tk}/\bar p_k)$:
+
+```{r klscore}
+kl <- function(P) { m <- colMeans(P); sum(P * log(sweep(P, 2, m, "/"))) }
+SCR <- matrix(NA, N, N)
+for ( i in 1:(N-1) ) for ( j in (i+1):N )
+    SCR[i,j] <- -kl(p[i:j,,drop=FALSE])
+seg <- dpseg(y=SCR, minl=2, jumps=TRUE, P=0.05, verb=0)
+seg$segments
+```
+
+```{r communityplot, fig.cap="Simulated community composition; segment borders in red."}
+barplot(t(p), border=NA, space=0, col=hcl.colors(6, "Set 2"),
+        xlab="time point", ylab="relative abundance")
+abline(v=seg$segments$end[-nrow(seg$segments)], col=2, lwd=2)
+```
+
+The short transition state of 2 time points (26 and 27) is a segment of
+its own, which needs `minl=2`. The penalty path shows which
+segmentations are optimal for other penalties, and `K` gives a fixed
+number of segments:
+
+```{r communitypath, fig.height=2.7, fig.width=8, fig.cap="Penalty path of the Kullback-Leibler score."}
+pp <- penaltyPath(y=SCR, P=c(1e-3, 1), minl=2, jumps=TRUE)
+pp
+plot(pp, log.P=TRUE)
+dpseg(y=SCR, minl=2, jumps=TRUE, K=3, verb=0)$segments
+```
+
+# Custom Score Functions
+
+Alternatively, a function `scoref(i, j, x, y)` can be passed to
+`dpseg(..., scoref=)` (`vignette("dpseg")`, Section "Custom Scoring
+Functions"). It is called for each $(i,j)$ in an R loop, which is
+slow, but needs no $N^2$ memory. For linear segments, the built-in
+scores `"var"`, `"sse"` and the weighted `"wsse"` are computed in C++
+from running sums, without a matrix.
+
+# References

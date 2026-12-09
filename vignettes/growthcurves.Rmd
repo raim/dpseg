@@ -1,0 +1,157 @@
+---
+title: "dpseg: Growth Curves"
+author: "Rainer Machn&eacute;"
+date: "`r format(Sys.time(), '%d %m %Y')`"
+output:
+    bookdown::html_document2:
+        base_format: rmarkdown::html_vignette
+        toc: true
+        fig_caption: true
+bibliography: dpseg.bib
+vignette: >
+  %\VignetteIndexEntry{dpseg: Growth Curves}
+  %\VignetteEngine{knitr::rmarkdown}
+  \usepackage[utf8]{inputenc}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, fig.height = 3, fig.width = 6,
+                      fig.align = "center")
+```
+
+```{r, include=FALSE}
+par(mai=c(.5,.5,.3,.1), mgp=c(1.2,.3,0), tcl=-.25, cex.main=.75)
+```
+
+Exponential growth of a bacterial culture is a straight line on the
+log scale, with the growth rate $\mu$ as its slope. A growth curve
+goes through phases (lag, exponential growth, often several phases
+with different rates, stationary phase), and a piecewise linear
+segmentation of $\log(OD)$ finds them and their rates. This vignette
+uses the example data `oddata`, optical densities (OD) of
+*Escherichia coli* in M9 medium measured in a plate reader; the
+general introduction and the theory are in `vignette("dpseg")`.
+
+# Segmentation and the Maximal Growth Rate
+
+```{r dpsegdemo, fig.cap="Segmentation of log(OD) of a growth curve."}
+library(dpseg)
+x <- oddata$Time
+y <- log(oddata[,"A2"]) # exponential growth: log(OD) is linear
+segs <- dpseg(x=x, y=y, P=1e-4, verb=0)
+plot(segs)
+```
+
+Often only one segment is of interest, e.g. the steepest one, whose
+slope is the maximal growth rate $\mu_\text{max}$, or the first
+linear piece. `selectSegment` returns it, optionally only among
+segments with a minimal number of data points (`minl`) or a minimal
+$R^2$ (`r2`):
+
+```{r steepest}
+mu <- selectSegment(segs, "steepest", minl=5)
+mu[,c("x1","x2","slope","r2")]
+log(2)/mu$slope # doubling time, h
+```
+
+`which="first"`, `"last"`, `"longest"` and `"flattest"` work the same
+way, and `absolute=TRUE` finds the steepest decrease as well.
+
+# The Noise of log(OD) Is Not Constant
+
+The penalty `P=1e-4` above was chosen by hand. The BIC-like rule
+`P="bic"` (`vignette("dpseg")`, `?selectP`) chooses it from the data,
+but here it splits the early part of the curve into many short
+segments:
+
+```{r bic, fig.cap="BIC-like penalty with one noise level for the whole curve."}
+segb <- dpseg(x=x, y=y, P="bic", jumps=TRUE, verb=0)
+nrow(segb$segments)
+plot(segb)
+```
+
+The rule assumes that the noise has the same size along the data. The
+measurement noise of the OD is of about constant size, but on the
+log scale it becomes large at low OD, early in the curve
+($\mathrm{Var}(\log OD) \approx \mathrm{Var}(OD)/OD^2$). The single noise estimate
+reflects the many points of the plateau, and judged against it the
+early, noisy stretch is split. `estimateNoise(..., local=TRUE)`
+shows how the noise changes along the curve:
+
+```{r noise, fig.cap="Local noise variance of log(OD) (black) and of OD (gray, right axis)."}
+s2 <- estimateNoise(x, y, local=TRUE)
+plot(x, s2, log="y", type="l", lwd=2, xlab="time, h", ylab="local noise variance of log(OD)")
+par(new=TRUE)
+plot(x, estimateNoise(x, oddata[,"A2"], local=TRUE), type="l", col="gray",
+     log="y", axes=FALSE, xlab=NA, ylab=NA)
+axis(4, col.axis="gray")
+early <- x < 7 # OD < 0.15
+c(all=estimateNoise(x, y), early=estimateNoise(x[early], y[early]),
+  late=estimateNoise(x[!early], y[!early]))
+```
+
+A simple remedy is to pass a noise level that suits the part of
+interest to `selectP`, e.g. that of the early stretch:
+
+```{r bicearly}
+P <- selectP(x, y, sigma2=estimateNoise(x[early], y[early]))
+nrow(dpseg(x=x, y=y, type="sse", P=P, jumps=TRUE, verb=0)$segments)
+```
+
+# Weighting by the Noise Level: `type="wsse"`
+
+The weighted score `type="wsse"` measures each residual against its
+own noise level: the score of a segment is $-\sum_i w_i r_i^2$ of a
+weighted linear regression, with weights $w_i=1/\sigma_i^2$. With such
+weights the noise level is 1 everywhere, and `P="bic"` uses one
+penalty for the whole curve. The weights can come from the local
+noise estimate (the default for `type="wsse"`), or from a noise model:
+for noise of constant size in OD, $w_i \propto OD_i^2$.
+
+```{r wsse, fig.height=5.5, fig.cap="Weighted score with local noise weights (top) and with weights from the noise model, $w \\propto OD^2$ (bottom)."}
+par(mfrow=c(2,1))
+segw <- dpseg(x=x, y=y, type="wsse", P="bic", jumps=TRUE, verb=0)
+plot(segw, main="type=\"wsse\", local noise weights, P=\"bic\"")
+od <- oddata[,"A2"]
+segm <- dpseg(x=x, y=y, weights=od^2, P="bic", jumps=TRUE, verb=0)
+plot(segm, main="type=\"wsse\", weights OD^2, P=\"bic\"")
+sapply(list(sse=segb, local=segw, model=segm), function(s)
+    c(segments=nrow(s$segments), early=sum(x[s$segments$start] < 7)))
+```
+
+Both weightings remove most of the short early segments. With the
+model weights $OD^2$, the lowest points weigh almost nothing, and the
+whole early part, lag phase and first exponential phase, becomes one
+long segment (1 to 6.3 h): the line through it follows the high-OD
+end and ignores the curvature at low OD. This is the consequence of
+the noise model, but it under-segments the early phase if that is of
+interest. The local noise weights are a compromise, since they do not
+fall as steeply as $OD^2$; with them the first points near the
+detection limit stay separate short segments.
+
+For the maximal growth rate, short segments in the noisy early part
+are a trap: with one noise level, or with local weights, the steepest
+segment of at least 5 points is a 0.7 h stretch near the detection
+limit with an unrealistic slope. Requiring more points per segment
+(`minl` of `selectSegment`), or the model weights, avoids it:
+
+```{r mucompare}
+sapply(list(sse=segb, local=segw, model=segm), function(s)
+    c(minl5=selectSegment(s, "steepest", minl=5)$slope,
+      minl10=selectSegment(s, "steepest", minl=10)$slope))
+```
+
+With one noise level the exponential phase is split into pieces of
+fewer than 10 points, and no long steep segment is left; the weighted
+scores find $\mu_\text{max} \approx 0.41$/h, close to the value with
+the hand-chosen penalty above.
+
+The penalty path shows the alternatives together: the score improves
+little beyond the elbow, and a $P$ from the path or a fixed number of
+segments `K` is a direct way to choose.
+
+```{r path, fig.height=2.7, fig.width=8, fig.cap="Penalty path of the weighted score with local noise weights; red: the BIC-like penalty."}
+pp <- penaltyPath(x=x, y=y, type="wsse", jumps=TRUE, P=c(1, 1e4))
+plot(pp, mark=nrow(segw$segments), log.P=TRUE)
+```
+
