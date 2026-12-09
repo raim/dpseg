@@ -19,8 +19,9 @@ basic installation (\code{stats}, \code{graphics}, \code{grDevices}).
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://gitlab.com/raim/dpseg/}
-  \item Report bugs at \url{https://gitlab.com/raim/dpseg/-/issues}
+  \item \url{https://github.com/raim/dpseg}
+  \item \url{https://gitlab.com/raim/dpseg}
+  \item Report bugs at \url{https://github.com/raim/dpseg/issues}
 }
 
 }

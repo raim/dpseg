@@ -48,8 +48,3 @@ jobs:
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
-          # dpseg 0.1.3 has a pre-existing R CMD check WARNING
-          # (man/dpseg.Rd: docType '_PACKAGE' is unrecognized). Fail only
-          # on errors until it is fixed, then remove this line so that
-          # warnings fail the build again.
-          error-on: '"error"'
