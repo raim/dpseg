@@ -5,6 +5,11 @@ changes of 0.1.2 and 0.1.3 (summarised below from the git history).
 
 ## Bug fixes
 
+* `dpseg()` now checks its arguments: an unknown `type` (e.g. a typo
+  such as `"vra"`) is an error instead of silently producing a
+  meaningless segmentation; `P` must be a single finite number (negative
+  values remain allowed); `x` and `y` must be numeric. Precomputed
+  scoring matrices and custom `scoref`/`recursion` are not affected.
 * `type = "cor"`: the R recursion `recursion_linreg()` scored the signed
   Pearson correlation, while the default C++ recursion and the generic
   scorer use its absolute value, as documented in the vignette

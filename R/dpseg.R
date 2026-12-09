@@ -265,6 +265,12 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
         type <- "matrix"
     }
 
+    ## 0) ARGUMENT CHECKS
+    if ( !is.numeric(P) || length(P)!=1 || !is.finite(P) )
+        stop("'P' must be a single finite number")
+    if ( missing(scoref) && !"matrix" %in% class(y) && missing(recursion) )
+        type <- match.arg(type, c("var", "cor", "r2"))
+
     ## 1) INPUT DATA PRE-PROCESSING
 
     ## x-y data
@@ -272,6 +278,10 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     if ( !"matrix" %in% class(y) ) {
         if ( missing(x) ) x <- seq_along(y) # TODO: efficient equispaced algo
 
+        if ( !is.numeric(y) )
+            stop("'y' must be numeric (or a scoring matrix)")
+        if ( !is.numeric(x) )
+            stop("'x' must be numeric")
         if ( length(x)!=length(y) )
             stop("'x' and 'y' lengths differ")
         
