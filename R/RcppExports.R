@@ -33,3 +33,11 @@ scoref_oldc <- function(x, y, minl, maxl, P, S0, type = "var", jumps = 0L, store
     .Call('_dpseg_scoref_oldc', PACKAGE = 'dpseg', x, y, minl, maxl, P, S0, type, jumps, storem, storev)
 }
 
+recursion_wsse_c <- function(x, y, w, maxl, jumps = 0L, P = 0, minl = 3L, S0 = 1.0, storem = 0L, storev = 1L) {
+    .Call('_dpseg_recursion_wsse_c', PACKAGE = 'dpseg', x, y, w, maxl, jumps, P, minl, S0, storem, storev)
+}
+
+recursion_wsse_K_c <- function(x, y, w, K, maxl, jumps = 0L, minl = 3L) {
+    .Call('_dpseg_recursion_wsse_K_c', PACKAGE = 'dpseg', x, y, w, K, maxl, jumps, minl)
+}
+

@@ -289,51 +289,96 @@ List recursion_linreg_c(NumericVector x, NumericVector y, int maxl,
 // as in recursion_linreg_c
 class LinregScore {
 public:
-  int type; // 0: var, 1: sse, 2: cor, 3: r2
-  std::vector<long double> sx, sy, sx2, sy2, sxy;
-  LinregScore(NumericVector x, NumericVector y, String stype) {
-    int N = x.length();
-    sx.resize(N); sy.resize(N); sx2.resize(N); sy2.resize(N); sxy.resize(N);
-    sx[0] = x[0]; sy[0] = y[0];
-    sx2[0] = x[0]*x[0]; sy2[0] = y[0]*y[0]; sxy[0] = y[0]*x[0];
-    for ( int j=1; j<N; j++ ) {
-      sx[j]  =  sx[j-1] + x[j];
-      sy[j]  =  sy[j-1] + y[j];
-      sx2[j] = sx2[j-1] + x[j]*x[j];
-      sy2[j] = sy2[j-1] + y[j]*y[j];
-      sxy[j] = sxy[j-1] + x[j]*y[j];
-    }
+  int type; // 0: var, 1: sse, 2: cor, 3: r2, 4: wsse
+  bool weighted;
+  std::vector<long double> sx, sy, sx2, sy2, sxy, sw;
+  // w: weights, used only for type "wsse"
+  LinregScore(NumericVector x, NumericVector y, String stype,
+	      NumericVector w = NumericVector(0)) {
     if ( stype=="var" ) type = 0;
     else if ( stype=="sse" ) type = 1;
     else if ( stype=="cor" ) type = 2;
     else if ( stype=="r2" ) type = 3;
+    else if ( stype=="wsse" ) type = 4;
     else stop("unknown score type");
+    weighted = (type==4);
+    if ( weighted && w.length()!=x.length() )
+      stop("weights must have the same length as x");
+    int N = x.length();
+    sx.resize(N); sy.resize(N); sx2.resize(N); sy2.resize(N); sxy.resize(N);
+    sw.resize(N);
+    for ( int j=0; j<N; j++ ) {
+      // weighted sums, sum(w*x) etc.; unweighted: as in recursion_linreg_c
+      long double wj = weighted ? (long double)w[j] : 1.0;
+      long double ax = weighted ? wj*x[j] : (long double)x[j];
+      long double ay = weighted ? wj*y[j] : (long double)y[j];
+      long double ax2 = weighted ? wj*x[j]*x[j] : (long double)(x[j]*x[j]);
+      long double ay2 = weighted ? wj*y[j]*y[j] : (long double)(y[j]*y[j]);
+      long double axy = weighted ? wj*x[j]*y[j] : (long double)(x[j]*y[j]);
+      if ( j==0 ) {
+	sx[0] = ax; sy[0] = ay; sx2[0] = ax2; sy2[0] = ay2; sxy[0] = axy;
+	sw[0] = wj;
+      } else {
+	sx[j]  =  sx[j-1] + ax;
+	sy[j]  =  sy[j-1] + ay;
+	sx2[j] = sx2[j-1] + ax2;
+	sy2[j] = sy2[j-1] + ay2;
+	sxy[j] = sxy[j-1] + axy;
+	sw[j]  =  sw[j-1] + wj;
+      }
+    }
   }
-  // 0-based i <= j
-  double operator()(int i, int j) {
+  // sums of squares of segment i..j (0-based i <= j); returns n
+  int sums(int i, int j, long double& Syy, long double& Sxx,
+	   long double& Sxy, long double& Sx, long double& Sy,
+	   long double& W) {
     int ij = i-1;
     int n = j-ij;
-    long double Syy, Sxx, Sxy;
     if ( ij>=0 ) {
-      Syy = (sy2[j]-sy2[ij]) - (sy[j]-sy[ij])*(sy[j]-sy[ij])/n;
-      Sxx = (sx2[j]-sx2[ij]) - (sx[j]-sx[ij])*(sx[j]-sx[ij])/n;
-      Sxy = (sxy[j]-sxy[ij]) - (sx[j]-sx[ij])*(sy[j]-sy[ij])/n;
+      Sx = sx[j]-sx[ij]; Sy = sy[j]-sy[ij];
+      Syy = sy2[j]-sy2[ij]; Sxx = sx2[j]-sx2[ij]; Sxy = sxy[j]-sxy[ij];
+      W = weighted ? sw[j]-sw[ij] : (long double) n;
     } else {
-      Syy = sy2[j] - sy[j]*sy[j]/n;
-      Sxx = sx2[j] - sx[j]*sx[j]/n;
-      Sxy = sxy[j] - sx[j]*sy[j]/n;
+      Sx = sx[j]; Sy = sy[j];
+      Syy = sy2[j]; Sxx = sx2[j]; Sxy = sxy[j];
+      W = weighted ? sw[j] : (long double) n;
     }
+    if ( weighted ) {
+      Syy = Syy - Sy*Sy/W;
+      Sxx = Sxx - Sx*Sx/W;
+      Sxy = Sxy - Sx*Sy/W;
+    } else {
+      Syy = Syy - Sy*Sy/n;
+      Sxx = Sxx - Sx*Sx/n;
+      Sxy = Sxy - Sx*Sy/n;
+    }
+    return n;
+  }
+  double operator()(int i, int j) {
+    long double Syy, Sxx, Sxy, Sx, Sy, W;
+    int n = sums(i, j, Syy, Sxx, Sxy, Sx, Sy, W);
     if ( Sxx==0.0 )
       return - std::numeric_limits<double>::infinity();
-    if ( Syy==0.0 && type>=2 )
+    if ( Syy==0.0 && (type==2 || type==3) )
       return -1.0;
     long double slp = Sxy/Sxx;
     long double scr;
     if ( type==0 ) scr = -(Syy - Sxy*slp) / (n-1);
-    else if ( type==1 ) scr = -(Syy - Sxy*slp);
+    else if ( type==1 || type==4 ) scr = -(Syy - Sxy*slp);
     else if ( type==2 ) scr = std::sqrt(slp*Sxy/Syy) - 1;
     else scr = slp*Sxy/Syy - 1;
     return scr;
+  }
+  // slope, intercept, (weighted) variance of residuals and r2
+  void stats(int i, int j, double& slp, double& cpt, double& var,
+	     double& rsq) {
+    long double Syy, Sxx, Sxy, Sx, Sy, W;
+    int n = sums(i, j, Syy, Sxx, Sxy, Sx, Sy, W);
+    long double s = Sxy/Sxx;
+    slp = s;
+    cpt = (Sy - s*Sx)/W;
+    var = (Syy - Sxy*s)/(n-1);
+    rsq = s*Sxy/Syy;
   }
 };
 
@@ -821,4 +866,79 @@ List scoref_oldc(NumericVector x, NumericVector y,
 		      Named("imax") = imax, /* back-tracing  */
 		      Named("values") = values, /* variance */
 		      Named("SCR") = SCR);  
+}
+
+/// S_j = max_{j-maxl < i <= j-minl} S_[i-jumps] + score(i,j) - P for a
+/// score functor; the same initialization, indexing and tie-breaking as
+/// recursion_linreg_c. Used for the weighted score "wsse".
+List recursionP(LinregScore& score, int N, int maxl, int jumps, double P,
+		int minl, double S0, bool storem, bool storev) {
+  int maxn = maxl-minl+1;
+  NumericVector S(N);
+  NumericVector imax(N);
+  NumericVector si(maxn);
+  NumericVector ivar(N), islp(N), icpt(N), irsq(N), icor(N);
+  NumericMatrix SCR(0,0);
+  if ( storem )
+    SCR = na_matrix(N);
+  std::fill( S.begin(), S.end(), -P );
+  std::fill( imax.begin(), imax.end(), 0.0 );
+  int cnt_sxx0 = 0;
+  for ( int j=1; j<N; j++ ) {
+    std::fill( si.begin(), si.end(),
+	       - std::numeric_limits<double>::infinity() );
+    int idx = std::max(maxl-(j+1),0);
+    for ( ; idx < maxn; idx++ ) {
+      int i = (j+1)-maxl+idx;
+      double scr = score(i, j);
+      if ( scr == - std::numeric_limits<double>::infinity() )
+	cnt_sxx0++;
+      double si1;
+      if ( i-jumps == -1 )
+	si1 =  S0;
+      else
+	si1 = S[i-jumps];
+      si[idx] = si1 + scr - P;
+      if ( storem )
+	SCR(i,j) = scr;
+    }
+    S[j] = max(si);
+    idx = which_max(si);
+    imax[j] = j-maxl+idx+1+1; // 1-based
+    if ( storev ) {
+      int i = (j+1)-maxl+idx;
+      if ( i < 0 ) i = 0;
+      double slp, cpt, var, rsq;
+      score.stats(i, j, slp, cpt, var, rsq);
+      ivar[j] = var; islp[j] = slp; icpt[j] = cpt; irsq[j] = rsq;
+      icor[j] = std::sqrt(rsq);
+    }
+  }
+  if ( cnt_sxx0>0 )
+    warning("Sxx==0: equal x-values or numeric cancellation in segment, score was set to -infinity. This occurred %d times.", cnt_sxx0);
+  List values;
+  if ( storev )
+    values = List::create(Named("ivar") =ivar, Named("islp") =islp,
+			  Named("icpt") =icpt, Named("irsq") =irsq,
+			  Named("icor") =icor);
+  return List::create(Named("S") = S, Named("imax") = imax,
+		      Named("values") = values, Named("SCR") = SCR);
+}
+
+/// weighted residual sum of squares, score -sum(w*r^2) of a weighted
+/// linear regression, from weighted running sums
+// [[Rcpp::export]]
+List recursion_wsse_c(NumericVector x, NumericVector y, NumericVector w,
+		      int maxl, bool jumps=0, double P=0, int minl=3,
+		      double S0=1.0, bool storem=0, bool storev=1) {
+  LinregScore score(x, y, "wsse", w);
+  return recursionP(score, x.length(), maxl, jumps, P, minl, S0,
+		    storem, storev);
+}
+
+// [[Rcpp::export]]
+List recursion_wsse_K_c(NumericVector x, NumericVector y, NumericVector w,
+			int K, int maxl, int jumps=0, int minl=3) {
+  LinregScore score(x, y, "wsse", w);
+  return recursionK(score, x.length(), K, maxl, jumps, minl);
 }

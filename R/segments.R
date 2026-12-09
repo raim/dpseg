@@ -4,9 +4,16 @@
 ## R wrapper for the C++ recursions over the number of segments;
 ## used by dpseg(..., K=)
 recursionK <- function(x, y, K, maxl, jumps=0, minl=3, type="var",
-                       storem=FALSE, verb=1) {
+                       storem=FALSE, verb=1, weights=NULL) {
     if ( "matrix" %in% class(y) ) {
         res <- recursion_matrix_K(y, K=K, maxl=maxl, jumps=jumps, minl=minl)
+    } else if ( type=="wsse" ) {
+        res <- recursion_wsse_K_c(x, y, w=weights, K=K, maxl=maxl,
+                                  jumps=jumps, minl=minl)
+        if ( storem )
+            res$SCR <- recursion_wsse_c(x, y, w=weights, maxl=maxl,
+                                        jumps=jumps, P=0, minl=minl,
+                                        storem=TRUE, storev=FALSE)$SCR
     } else {
         res <- recursion_linreg_K_c(x, y, K=K, maxl=maxl, jumps=jumps,
                                     minl=minl, type=type)
@@ -23,20 +30,22 @@ recursionK <- function(x, y, K, maxl, jumps=0, minl=3, type="var",
 
 ## sums of squares of the finite data in each segment; centered
 ## (two-pass) for numerical stability
-segment_sums <- function(x, y, segs) {
+segment_sums <- function(x, y, segs, weights=NULL) {
     res <- matrix(NA_real_, nrow=nrow(segs), ncol=6,
                   dimnames=list(NULL, c("n","Sxx","Syy","Sxy","mx","my")))
     for ( k in seq_len(nrow(segs)) ) {
         rng <- segs[k,"start"]:segs[k,"end"]
         xs <- x[rng]
         ys <- y[rng]
+        ws <- if ( is.null(weights) ) rep(1, length(rng)) else weights[rng]
         ok <- is.finite(xs) & is.finite(ys)
         xs <- xs[ok]
         ys <- ys[ok]
-        mx <- mean(xs)
-        my <- mean(ys)
-        res[k,] <- c(length(xs), sum((xs-mx)^2), sum((ys-my)^2),
-                     sum((xs-mx)*(ys-my)), mx, my)
+        ws <- ws[ok]
+        mx <- sum(ws*xs)/sum(ws)
+        my <- sum(ws*ys)/sum(ws)
+        res[k,] <- c(length(xs), sum(ws*(xs-mx)^2), sum(ws*(ys-my)^2),
+                     sum(ws*(xs-mx)*(ys-my)), mx, my)
     }
     res
 }
@@ -44,8 +53,8 @@ segment_sums <- function(x, y, segs) {
 ## linear regression parameters of segments, as returned by the
 ## C++ recursion: intercept, slope, r2 and variance of residuals
 ## (denominator n-1); used by dpseg(..., K=)
-segment_stats <- function(x, y, segs) {
-    ss <- segment_sums(x, y, segs)
+segment_stats <- function(x, y, segs, weights=NULL) {
+    ss <- segment_sums(x, y, segs, weights=weights)
     mx <- ss[,"mx"]
     slope <- ss[,"Sxy"]/ss[,"Sxx"]
     data.frame(intercept = ss[,"my"] - slope*mx,
@@ -57,15 +66,17 @@ segment_stats <- function(x, y, segs) {
 ## score(start,end) of each segment, for the built-in types or a
 ## score matrix; the unpenalized total score of a segmentation is
 ## the sum of these
-segment_scores <- function(x, y, segs, type="var") {
+segment_scores <- function(x, y, segs, type="var", weights=NULL) {
     if ( "matrix" %in% class(y) )
         return(y[cbind(segs[,"start"], segs[,"end"])])
-    ss <- segment_sums(x, y, segs)
+    if ( type!="wsse" ) weights <- NULL
+    ss <- segment_sums(x, y, segs, weights=weights)
     sse <- ss[,"Syy"] - ss[,"Sxy"]^2/ss[,"Sxx"]
     rsq <- ss[,"Sxy"]^2/(ss[,"Sxx"]*ss[,"Syy"])
     scr <- switch(type,
                   var = -sse/(ss[,"n"]-1),
                   sse = -sse,
+                  wsse = -sse,
                   r2 = rsq - 1,
                   cor = sqrt(rsq) - 1,
                   stop("unknown score type ", type))

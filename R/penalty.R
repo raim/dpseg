@@ -42,9 +42,29 @@
 #' @param x x-values, generated as \code{1:length(y)} if missing
 #' @param y y-values; NA and infinite values are removed
 #' @param method "mad", "diff" or "spline", see Details
+#' @param local if \code{TRUE}, return a local noise variance for each
+#'     data point, estimated from the \code{k} nearest pseudo-residuals
+#'     (a rolling window; shorter at the ends), e.g. for weights of the
+#'     score \code{type="wsse"} of \code{\link{dpseg}}. Method "diff"
+#'     is the mean of \eqn{\epsilon_i^2} in the window; method "mad" is
+#'     a robust version: \eqn{\epsilon_i^2} are clipped at 9 times a
+#'     local median-based estimate before averaging, with a correction
+#'     for the clipping (for normal noise). A local median absolute
+#'     deviation itself varies too much between windows for use as
+#'     weights.
+#' @param k window size (number of pseudo-residuals) for \code{local=TRUE}
+#' @param weights optional weights; the pseudo-residuals are multiplied
+#'     by \code{sqrt(weights)} before estimation, so that for weights
+#'     \eqn{w_i = 1/\sigma_i^2} the result is about 1; used by
+#'     \code{\link{selectP}} for \code{type="wsse"}
+#' @param floor with \code{local=TRUE}, local variances are at least
+#'     \code{floor} times the variance of \code{y} (or \code{floor}
+#'     if that is 0), to avoid infinite weights
 #' @param ... further arguments to \code{\link[stats]{smooth.spline}}
 #'     (method "spline")
-#' @return Returns the estimated noise variance \eqn{\sigma^2}.
+#' @return Returns the estimated noise variance \eqn{\sigma^2}, or,
+#'     with \code{local=TRUE}, a vector of local noise variances, one
+#'     per data point (\code{NA} for NA or infinite values).
 #' @references Gasser T, Sroka L, Jennen-Steinmetz C (1986). Residual
 #'     variance and residual pattern in nonlinear regression.
 #'     Biometrika 73(3):625-633. \doi{10.1093/biomet/73.3.625}
@@ -54,25 +74,37 @@
 #' y <- c(x[1:100]*0.1, 10 - (x[101:200]-100)*0.05) + rnorm(200, sd=0.5)
 #' estimateNoise(x, y) # true value: 0.25
 #' estimateNoise(x, y, method="diff")
+#'
+#' ## noise that changes along x: local estimates
+#' y2 <- 2 + 0.1*x + rnorm(200, sd=ifelse(x < 100, 2, 0.2))
+#' s2 <- estimateNoise(x, y2, local=TRUE)
+#' plot(x, s2, log="y", type="l")
 #' @export
-estimateNoise <- function(x, y, method=c("mad", "diff", "spline"), ...) {
+estimateNoise <- function(x, y, method=c("mad", "diff", "spline"),
+                          local=FALSE, k=51, weights, floor=1e-8, ...) {
     method <- match.arg(method)
     if ( missing(x) ) x <- seq_along(y)
     if ( length(x)!=length(y) )
         stop("'x' and 'y' lengths differ")
+    if ( !missing(weights) && length(weights)!=length(y) )
+        stop("'weights' and 'y' lengths differ")
     rm <- !is.finite(y) | !is.finite(x)
+    idx <- which(!rm)
     x <- x[!rm]
     y <- y[!rm]
-    if ( is.unsorted(x) ) {
-        o <- order(x)
-        x <- x[o]
-        y <- y[o]
-    }
+    if ( !missing(weights) ) weights <- weights[!rm]
+    o <- order(x)
+    x <- x[o]
+    y <- y[o]
+    idx <- idx[o]
+    if ( !missing(weights) ) weights <- weights[o]
     N <- length(y)
     if ( N < 3 )
         stop("at least 3 finite data points are required")
 
     if ( method=="spline" ) {
+        if ( local || !missing(weights) )
+            stop("method \"spline\" supports neither 'local' nor 'weights'")
         ys <- predict(smooth.spline(x, y, ...), x=x)$y
         return(var(ys - y))
     }
@@ -83,9 +115,38 @@ estimateNoise <- function(x, y, method=c("mad", "diff", "spline"), ...) {
     a <- ifelse(dx > 0, (x[i+1] - x[i])/dx, 0.5)
     b <- 1 - a
     eps <- (a*y[i-1] + b*y[i+1] - y[i]) / sqrt(a^2 + b^2 + 1)
+    if ( !missing(weights) )
+        eps <- eps * sqrt(weights[i])
 
-    if ( method=="mad" ) mad(eps)^2
-    else mean(eps^2)
+    if ( !local ) {
+        if ( method=="mad" ) return(mad(eps)^2)
+        else return(mean(eps^2))
+    }
+
+    ## local: windows of k pseudo-residuals around each data point
+    h <- max(1, floor((k-1)/2))
+    M <- length(eps)
+    win <- function(p) { m <- p - 1; max(1, m-h):min(M, m+h) }
+    e2 <- eps^2
+    if ( method=="mad" ) {
+        ## robust: clip at cap times a median-based local variance, then
+        ## average; E[min(X, cap)] for X ~ chi^2_1 corrects the bias
+        cap <- 9
+        med <- vapply(seq_len(N), function(p) median(e2[win(p)]), 1) /
+            qchisq(.5, 1)
+        cf <- pchisq(cap, 3) + cap * (1 - pchisq(cap, 1))
+        s2 <- vapply(seq_len(N), function(p) {
+            w <- win(p)
+            mean(pmin(e2[w], cap * med[p]))
+        }, 1) / cf
+    } else
+        s2 <- vapply(seq_len(N), function(p) mean(e2[win(p)]), 1)
+    minsig <- floor * var(y)
+    if ( !is.finite(minsig) || minsig <= 0 ) minsig <- floor
+    s2 <- pmax(s2, minsig)
+    res <- rep(NA_real_, length(rm))
+    res[idx] <- s2
+    res
 }
 
 #' Select the penalty P from the data.
@@ -118,7 +179,9 @@ estimateNoise <- function(x, y, method=c("mad", "diff", "spline"), ...) {
 #' and the noisy part is split into many short segments. Pass a
 #' noise level suitable for the part of interest,
 #' \code{P=selectP(x, y, sigma2=...)}, e.g. \code{estimateNoise()} of
-#' that part, and compare the choice with \code{\link{penaltyPath}}.
+#' that part, and compare the choice with \code{\link{penaltyPath}};
+#' or use the weighted score \code{type="wsse"} of \code{\link{dpseg}},
+#' which weights each data point by its local noise level.
 #'
 #' A noise variance of 0 (noise-free data) would give \eqn{P=0} and
 #' allow arbitrary break-points in straight lines; therefore
@@ -128,12 +191,17 @@ estimateNoise <- function(x, y, method=c("mad", "diff", "spline"), ...) {
 #' @param y y-values; NA and infinite values are not counted in N
 #' @param method rule for the penalty, currently only "bic"
 #' @param type score type used in \code{\link{dpseg}}; the "bic" rule
-#'     requires "sse", since the other scores do not grow with the
-#'     segment length
+#'     requires "sse" or "wsse", since the other scores do not grow
+#'     with the segment length
 #' @param c factor of the rule, the number of parameters per segment
 #' @param sigma2 noise variance; by default estimated by
 #'     \code{\link{estimateNoise}(x, y)}
 #' @param floor minimal \code{sigma2}, relative to \code{var(y)}
+#' @param weights for \code{type="wsse"}: the weights used in
+#'     \code{\link{dpseg}}, by default \code{1/estimateNoise(x, y,
+#'     local=TRUE)}; \code{sigma2} is then estimated from the weighted
+#'     pseudo-residuals (\code{estimateNoise(x, y, weights=weights)}),
+#'     about 1 for weights \eqn{1/\sigma_i^2}.
 #' @return Returns the penalty P, a single number, with attributes
 #'     \code{method}, \code{c}, \code{sigma2} and \code{N}.
 #' @examples
@@ -148,14 +216,20 @@ estimateNoise <- function(x, y, method=c("mad", "diff", "spline"), ...) {
 #' plot(segs)
 #' @export
 selectP <- function(x, y, method=c("bic"), type="sse", c=3, sigma2,
-                    floor=1e-8) {
+                    floor=1e-8, weights) {
     method <- match.arg(method)
     if ( missing(x) ) x <- seq_along(y)
-    if ( method=="bic" && type!="sse" )
-        stop("P=\"bic\" requires type=\"sse\": the score \"", type,
-             "\" does not grow with segment length")
+    if ( method=="bic" && !type %in% c("sse", "wsse") )
+        stop("P=\"bic\" requires type=\"sse\" or \"wsse\": the score \"",
+             type, "\" does not grow with segment length")
     ok <- is.finite(y) & is.finite(x)
     N <- sum(ok)
+    if ( type=="wsse" ) {
+        if ( missing(weights) )
+            weights <- 1/estimateNoise(x, y, local=TRUE)
+        if ( missing(sigma2) )
+            sigma2 <- estimateNoise(x, y, weights=weights)
+    }
     if ( missing(sigma2) )
         sigma2 <- estimateNoise(x[ok], y[ok])
     minsig <- floor * var(y[ok])
@@ -195,6 +269,7 @@ selectP <- function(x, y, method=c("bic"), type="sse", c=3, sigma2,
 #'     built-in scores, which are at most 0); required for score
 #'     matrices.
 #' @param type score type, see \code{\link{dpseg}}
+#' @param weights weights for \code{type="wsse"}, see \code{\link{dpseg}}
 #' @param tol stop splitting P intervals narrower than \code{tol}
 #' @param maxrun maximal number of \code{dpseg} runs
 #' @param verb print progress messages
@@ -224,8 +299,8 @@ selectP <- function(x, y, method=c("bic"), type="sse", c=3, sigma2,
 #' pp
 #' plot(pp)
 #' @export
-penaltyPath <- function(x, y, P, type="var", tol=1e-9, maxrun=1000,
-                        verb=0, ...) {
+penaltyPath <- function(x, y, P, type="var", weights=NULL, tol=1e-9,
+                        maxrun=1000, verb=0, ...) {
 
     is.mat <- "matrix" %in% class(y)
     if ( is.mat ) {
@@ -234,8 +309,10 @@ penaltyPath <- function(x, y, P, type="var", tol=1e-9, maxrun=1000,
             stop("give the range of penalties 'P' for a score matrix")
         x <- seq_len(nrow(y))
     } else {
-        type <- match.arg(type, c("var", "sse", "cor", "r2"))
+        type <- match.arg(type, c("var", "sse", "wsse", "cor", "r2"))
         if ( missing(x) ) x <- seq_along(y)
+        if ( type=="wsse" && is.null(weights) )
+            weights <- 1/estimateNoise(x, y, local=TRUE)
     }
 
     nrun <- 0
@@ -247,10 +324,11 @@ penaltyPath <- function(x, y, P, type="var", tol=1e-9, maxrun=1000,
             seg <- dpseg(y=y, P=p, verb=0, ...)
         else
             seg <- dpseg(x=x, y=y, P=p, type=type, verb=0,
-                         store.values=FALSE, ...)
+                         store.values=FALSE, weights=weights, ...)
         segs <- seg$segments[, c("start","end","x1","x2")]
         list(P=p, K=nrow(segs),
-             score=sum(segment_scores(x, y, segs, type=type)),
+             score=sum(segment_scores(x, y, segs, type=type,
+                                      weights=weights)),
              segments=segs)
     }
 
@@ -258,7 +336,7 @@ penaltyPath <- function(x, y, P, type="var", tol=1e-9, maxrun=1000,
         ## one segment is optimal above the gain of any finer segmentation,
         ## which is at most -score(one segment) for scores <= 0
         one <- segment_scores(x, y, cbind(start=1, end=length(x)),
-                              type=type)
+                              type=type, weights=weights)
         if ( !is.finite(one) )
             stop("can not determine a default P range, give 'P'")
         P <- c(0, max(-one, tol) * (1 + 1e-6))

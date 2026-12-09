@@ -22,6 +22,7 @@ dpseg(
   recursion,
   backtrace,
   K = NULL,
+  weights = NULL,
   ...
 )
 }
@@ -42,8 +43,8 @@ segment ends are 1 index left of the segment starts}
 lower scores (eg. higher residual variance). Either a single
 number (negative values are allowed), or \code{"bic"} to choose
 it from the data by a BIC-like rule (see \code{\link{selectP}};
-this uses score \code{type="sse"}, which is then also the
-default \code{type}). Ignored when \code{K} is given.}
+this requires score \code{type="sse"}, which is then also the
+default \code{type}, or \code{type="wsse"}). Ignored when \code{K} is given.}
 
 \item{minl}{minimal segment length, \eqn{i\le j-minl}, in data
 points; at least 2. Note that a straight line fits 2 points
@@ -55,8 +56,9 @@ length 1 cutoffs at start}
 
 \item{type}{type of scoring function: available are "var" for
 "variance of residuals" (the default), "sse" for the residual
-sum of squares, "cor" for Pearson correlation, or "r2" for
-r-squared; all are used with a negative sign (or -1) so that
+sum of squares, "wsse" for the weighted residual sum of squares
+of a weighted linear regression (see \code{weights}), "cor" for
+Pearson correlation, or "r2" for r-squared; all are used with a negative sign (or -1) so that
 higher scores are better; see the package
 \code{vignette("dpseg")} for details. With "sse" the total
 score is the negative residual sum of squares of the whole
@@ -99,6 +101,21 @@ and is not available with \code{scoref}. A segmentation with
 exactly \code{K} segments always exists for
 \code{K*minl <= N} (\code{jumps=TRUE}); an error is raised if
 none fits the \code{minl}/\code{maxl} constraints.}
+
+\item{weights}{weights for \code{type="wsse"}, one per data point
+(as long as \code{y}): the score is
+\eqn{-\sum_i w_i r_i^2} of the weighted linear regression of the
+segment. With \eqn{w_i = 1/\sigma_i^2}, the inverse noise variance
+of each point, data with a noise level that changes along x (e.g.
+log-transformed growth curves or counts) can be segmented with one
+penalty, e.g. \code{P="bic"}. By default (\code{type="wsse"}
+without \code{weights}) \code{1/estimateNoise(x, y, local=TRUE)}.
+If \code{weights} are given and \code{type} is not,
+\code{type="wsse"} is used. With "wsse", the slopes and
+intercepts in the result are those of the weighted regression,
+and column \code{var} is the weighted variance of residuals,
+\eqn{\sum w_i r_i^2/(n-1)}, about 1 for a good fit with weights
+\eqn{1/\sigma_i^2}; the weights are returned as \code{weights}.}
 
 \item{...}{further arguments to \code{recursion}}
 }

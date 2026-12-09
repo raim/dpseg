@@ -13,12 +13,25 @@ do not change, except for an explicit `minl = 2` (see below).
   length, and with `jumps = TRUE` it gives the same break-points as
   `strucchange::breakpoints()`; no precomputed `-SSE` score matrix is
   needed anymore.
+* `type = "wsse"` with `dpseg(..., weights = )`: the weighted residual
+  sum of squares of a weighted linear regression, `-sum(w * r^2)`, from
+  weighted running sums in C++ (also with `K`, `P = "bic"` and
+  `penaltyPath()`). With weights `1/sigma_i^2` it handles a noise level
+  that changes along x, e.g. log-transformed growth curves or counts,
+  where `P = "bic"` with one noise level over-segments the noisy part.
+  By default the weights are `1/estimateNoise(x, y, local = TRUE)`.
+* `estimateNoise(..., local = TRUE)`: a local noise variance per data
+  point from a rolling window of pseudo-residuals (`k = 51`; robust
+  clipped mean for method "mad"); `estimateNoise(..., weights = )` for
+  weighted pseudo-residuals.
 * `dpseg(..., K = )`: the best segmentation into exactly `K` segments,
   by a dynamic programming recursion over the number of segments
   (C++, for all score types and for score matrices). The total score is
   returned as `score`.
 * `dpseg(..., P = "bic")`: penalty `P = 3 sigma^2 log(N)` from the data,
-  with `type = "sse"` (the default type when `P = "bic"`).
+  with `type = "sse"` (the default type when `P = "bic"`) or `"wsse"`.
+  The rule assumes a constant noise level (documented, with the
+  log(OD) example).
 * `selectP()`: the penalty rule behind `P = "bic"`, with the factor `c`
   and the noise variance `sigma2` as arguments, and a floor for
   noise-free data.

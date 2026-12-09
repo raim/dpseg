@@ -4,7 +4,17 @@
 \alias{penaltyPath}
 \title{Penalty path: all segmentations over a range of penalties.}
 \usage{
-penaltyPath(x, y, P, type = "var", tol = 1e-09, maxrun = 1000, verb = 0, ...)
+penaltyPath(
+  x,
+  y,
+  P,
+  type = "var",
+  weights = NULL,
+  tol = 1e-09,
+  maxrun = 1000,
+  verb = 0,
+  ...
+)
 }
 \arguments{
 \item{x}{x-values, generated as \code{1:length(y)} if missing, or
@@ -18,6 +28,8 @@ built-in scores, which are at most 0); required for score
 matrices.}
 
 \item{type}{score type, see \code{\link{dpseg}}}
+
+\item{weights}{weights for \code{type="wsse"}, see \code{\link{dpseg}}}
 
 \item{tol}{stop splitting P intervals narrower than \code{tol}}
 

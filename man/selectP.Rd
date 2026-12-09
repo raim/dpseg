@@ -4,7 +4,16 @@
 \alias{selectP}
 \title{Select the penalty P from the data.}
 \usage{
-selectP(x, y, method = c("bic"), type = "sse", c = 3, sigma2, floor = 1e-08)
+selectP(
+  x,
+  y,
+  method = c("bic"),
+  type = "sse",
+  c = 3,
+  sigma2,
+  floor = 1e-08,
+  weights
+)
 }
 \arguments{
 \item{x}{x-values, generated as \code{1:length(y)} if missing}
@@ -14,8 +23,8 @@ selectP(x, y, method = c("bic"), type = "sse", c = 3, sigma2, floor = 1e-08)
 \item{method}{rule for the penalty, currently only "bic"}
 
 \item{type}{score type used in \code{\link{dpseg}}; the "bic" rule
-requires "sse", since the other scores do not grow with the
-segment length}
+requires "sse" or "wsse", since the other scores do not grow
+with the segment length}
 
 \item{c}{factor of the rule, the number of parameters per segment}
 
@@ -23,6 +32,12 @@ segment length}
 \code{\link{estimateNoise}(x, y)}}
 
 \item{floor}{minimal \code{sigma2}, relative to \code{var(y)}}
+
+\item{weights}{for \code{type="wsse"}: the weights used in
+\code{\link{dpseg}}, by default \code{1/estimateNoise(x, y,
+local=TRUE)}; \code{sigma2} is then estimated from the weighted
+pseudo-residuals (\code{estimateNoise(x, y, weights=weights)}),
+about 1 for weights \eqn{1/\sigma_i^2}.}
 }
 \value{
 Returns the penalty P, a single number, with attributes
@@ -58,7 +73,9 @@ curve. The single \eqn{\sigma^2} then reflects the low-noise part,
 and the noisy part is split into many short segments. Pass a
 noise level suitable for the part of interest,
 \code{P=selectP(x, y, sigma2=...)}, e.g. \code{estimateNoise()} of
-that part, and compare the choice with \code{\link{penaltyPath}}.
+that part, and compare the choice with \code{\link{penaltyPath}};
+or use the weighted score \code{type="wsse"} of \code{\link{dpseg}},
+which weights each data point by its local noise level.
 
 A noise variance of 0 (noise-free data) would give \eqn{P=0} and
 allow arbitrary break-points in straight lines; therefore

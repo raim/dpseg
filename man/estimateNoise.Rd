@@ -4,7 +4,16 @@
 \alias{estimateNoise}
 \title{Estimate the noise variance of x/y data.}
 \usage{
-estimateNoise(x, y, method = c("mad", "diff", "spline"), ...)
+estimateNoise(
+  x,
+  y,
+  method = c("mad", "diff", "spline"),
+  local = FALSE,
+  k = 51,
+  weights,
+  floor = 1e-08,
+  ...
+)
 }
 \arguments{
 \item{x}{x-values, generated as \code{1:length(y)} if missing}
@@ -13,11 +22,35 @@ estimateNoise(x, y, method = c("mad", "diff", "spline"), ...)
 
 \item{method}{"mad", "diff" or "spline", see Details}
 
+\item{local}{if \code{TRUE}, return a local noise variance for each
+data point, estimated from the \code{k} nearest pseudo-residuals
+(a rolling window; shorter at the ends), e.g. for weights of the
+score \code{type="wsse"} of \code{\link{dpseg}}. Method "diff"
+is the mean of \eqn{\epsilon_i^2} in the window; method "mad" is
+a robust version: \eqn{\epsilon_i^2} are clipped at 9 times a
+local median-based estimate before averaging, with a correction
+for the clipping (for normal noise). A local median absolute
+deviation itself varies too much between windows for use as
+weights.}
+
+\item{k}{window size (number of pseudo-residuals) for \code{local=TRUE}}
+
+\item{weights}{optional weights; the pseudo-residuals are multiplied
+by \code{sqrt(weights)} before estimation, so that for weights
+\eqn{w_i = 1/\sigma_i^2} the result is about 1; used by
+\code{\link{selectP}} for \code{type="wsse"}}
+
+\item{floor}{with \code{local=TRUE}, local variances are at least
+\code{floor} times the variance of \code{y} (or \code{floor}
+if that is 0), to avoid infinite weights}
+
 \item{...}{further arguments to \code{\link[stats]{smooth.spline}}
 (method "spline")}
 }
 \value{
-Returns the estimated noise variance \eqn{\sigma^2}.
+Returns the estimated noise variance \eqn{\sigma^2}, or,
+    with \code{local=TRUE}, a vector of local noise variances, one
+    per data point (\code{NA} for NA or infinite values).
 }
 \description{
 Estimates the variance \eqn{\sigma^2} of the noise around a smooth
@@ -65,6 +98,11 @@ x <- 1:200
 y <- c(x[1:100]*0.1, 10 - (x[101:200]-100)*0.05) + rnorm(200, sd=0.5)
 estimateNoise(x, y) # true value: 0.25
 estimateNoise(x, y, method="diff")
+
+## noise that changes along x: local estimates
+y2 <- 2 + 0.1*x + rnorm(200, sd=ifelse(x < 100, 2, 0.2))
+s2 <- estimateNoise(x, y2, local=TRUE)
+plot(x, s2, log="y", type="l")
 }
 \references{
 Gasser T, Sroka L, Jennen-Steinmetz C (1986). Residual

@@ -132,8 +132,22 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #'     lower scores (eg. higher residual variance). Either a single
 #'     number (negative values are allowed), or \code{"bic"} to choose
 #'     it from the data by a BIC-like rule (see \code{\link{selectP}};
-#'     this uses score \code{type="sse"}, which is then also the
-#'     default \code{type}). Ignored when \code{K} is given.
+#'     this requires score \code{type="sse"}, which is then also the
+#'     default \code{type}, or \code{type="wsse"}). Ignored when \code{K} is given.
+#' @param weights weights for \code{type="wsse"}, one per data point
+#'     (as long as \code{y}): the score is
+#'     \eqn{-\sum_i w_i r_i^2} of the weighted linear regression of the
+#'     segment. With \eqn{w_i = 1/\sigma_i^2}, the inverse noise variance
+#'     of each point, data with a noise level that changes along x (e.g.
+#'     log-transformed growth curves or counts) can be segmented with one
+#'     penalty, e.g. \code{P="bic"}. By default (\code{type="wsse"}
+#'     without \code{weights}) \code{1/estimateNoise(x, y, local=TRUE)}.
+#'     If \code{weights} are given and \code{type} is not,
+#'     \code{type="wsse"} is used. With "wsse", the slopes and
+#'     intercepts in the result are those of the weighted regression,
+#'     and column \code{var} is the weighted variance of residuals,
+#'     \eqn{\sum w_i r_i^2/(n-1)}, about 1 for a good fit with weights
+#'     \eqn{1/\sigma_i^2}; the weights are returned as \code{weights}.
 #' @param K optional number of segments: if given, \code{dpseg}
 #'     returns the segmentation into exactly \code{K} segments with the
 #'     best total score, and \code{P} is not used. This runs a separate
@@ -148,8 +162,9 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 #'     length 1 cutoffs at start
 #' @param type type of scoring function: available are "var" for
 #'     "variance of residuals" (the default), "sse" for the residual
-#'     sum of squares, "cor" for Pearson correlation, or "r2" for
-#'     r-squared; all are used with a negative sign (or -1) so that
+#'     sum of squares, "wsse" for the weighted residual sum of squares
+#'     of a weighted linear regression (see \code{weights}), "cor" for
+#'     Pearson correlation, or "r2" for r-squared; all are used with a negative sign (or -1) so that
 #'     higher scores are better; see the package
 #'     \code{vignette("dpseg")} for details. With "sse" the total
 #'     score is the negative residual sum of squares of the whole
@@ -266,7 +281,11 @@ sgtable <- function(ends, starts, jumps=TRUE) {
 dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
                   type="var", scoref, verb=1, move, 
                   store.values=TRUE, store.matrix=FALSE, add.lm=FALSE,
-                  recursion, backtrace, K=NULL, ...) {
+                  recursion, backtrace, K=NULL, weights=NULL, ...) {
+
+    ## weights: only for the weighted score
+    if ( !is.null(weights) && missing(type) )
+        type <- "wsse"
 
     ## automatic penalty: P="bic" uses the sse score
     P.rule <- NULL
@@ -333,7 +352,9 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     if ( !is.numeric(P) || length(P)!=1 || !is.finite(P) )
         stop("'P' must be a single finite number")
     if ( missing(scoref) && !"matrix" %in% class(y) && missing(recursion) )
-        type <- match.arg(type, c("var", "sse", "cor", "r2"))
+        type <- match.arg(type, c("var", "sse", "wsse", "cor", "r2"))
+    if ( !is.null(weights) && type!="wsse" )
+        warning("'weights' are only used with type=\"wsse\"")
 
     ## 1) INPUT DATA PRE-PROCESSING
 
@@ -362,8 +383,27 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
         if ( length(y)<2 )
             stop("no finite non-NA y values left!")
 
+        weights.full <- NULL
+        if ( type=="wsse" ) {
+            if ( is.null(weights) ) {
+                if ( verb>0 )
+                    cat("weights: 1/estimateNoise(x, y, local=TRUE)\n")
+                weights <- 1/estimateNoise(x, y, local=TRUE)
+            } else {
+                if ( !is.numeric(weights) || length(weights)!=length(x.orig) )
+                    stop("'weights' must be numeric and as long as 'y'")
+                weights <- weights[!rm]
+            }
+            if ( any(!is.finite(weights)) || any(weights<=0) )
+                stop("'weights' must be finite and positive",
+                     " (at finite y values)")
+            weights.full <- rep(NA_real_, length(x.orig))
+            weights.full[!rm] <- weights
+        }
+
         if ( !is.null(P.rule) )
-            P <- as.numeric(selectP(x=x, y=y, method=P.rule, type=type))
+            P <- as.numeric(selectP(x=x, y=y, method=P.rule, type=type,
+                                    weights=weights))
     }
 
     ## DEFAULT SCORING AND BACKTRACE FUNCTIONS
@@ -421,7 +461,11 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
     if ( !is.null(K) ) {
         Sj <- recursionK(x=x, y=y, K=K, maxl=maxl, jumps=jumps,
                          minl=minl, type=type, storem=store.matrix,
-                         verb=verb)
+                         verb=verb, weights=weights)
+    } else if ( type=="wsse" && identical(recursion, recursion_linreg_c) ) {
+        Sj <- recursion_wsse_c(x=x, y=y, w=weights, maxl=maxl, jumps=jumps,
+                               P=P, minl=minl, S0=S0, storem=store.matrix,
+                               storev=store.values)
     } else if ( !missing(scoref) )
         Sj <- recursion(x=x, y=y,maxl=maxl, jumps=jumps, P=P, minl=minl, S0=S0,
                         type=type, storem=store.matrix, storev=store.values,
@@ -527,7 +571,8 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
         ## correct intercepts!
         segs[,"intercept"] <- segs[,"intercept"] - segs[,"slope"]*x1
     } else if ( store.values && !is.null(K) && type!="matrix" ) {
-        segs <- cbind(segs, segment_stats(x, y, segs))
+        segs <- cbind(segs, segment_stats(x, y, segs,
+                                          weights=weights.full))
     } else if ( store.values )
         warning("recursion didn't return fit values: can't `store.values`")
     
@@ -568,6 +613,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
         parms$K <- K
     }
     Sj[["parameters"]] <- parms
+    if ( type=="wsse" ) Sj[["weights"]] <- weights.full
     
     
     class(Sj) <- "dpseg"

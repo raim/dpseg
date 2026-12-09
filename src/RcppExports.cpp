@@ -147,6 +147,43 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// recursion_wsse_c
+List recursion_wsse_c(NumericVector x, NumericVector y, NumericVector w, int maxl, bool jumps, double P, int minl, double S0, bool storem, bool storev);
+RcppExport SEXP _dpseg_recursion_wsse_c(SEXP xSEXP, SEXP ySEXP, SEXP wSEXP, SEXP maxlSEXP, SEXP jumpsSEXP, SEXP PSEXP, SEXP minlSEXP, SEXP S0SEXP, SEXP storemSEXP, SEXP storevSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type w(wSEXP);
+    Rcpp::traits::input_parameter< int >::type maxl(maxlSEXP);
+    Rcpp::traits::input_parameter< bool >::type jumps(jumpsSEXP);
+    Rcpp::traits::input_parameter< double >::type P(PSEXP);
+    Rcpp::traits::input_parameter< int >::type minl(minlSEXP);
+    Rcpp::traits::input_parameter< double >::type S0(S0SEXP);
+    Rcpp::traits::input_parameter< bool >::type storem(storemSEXP);
+    Rcpp::traits::input_parameter< bool >::type storev(storevSEXP);
+    rcpp_result_gen = Rcpp::wrap(recursion_wsse_c(x, y, w, maxl, jumps, P, minl, S0, storem, storev));
+    return rcpp_result_gen;
+END_RCPP
+}
+// recursion_wsse_K_c
+List recursion_wsse_K_c(NumericVector x, NumericVector y, NumericVector w, int K, int maxl, int jumps, int minl);
+RcppExport SEXP _dpseg_recursion_wsse_K_c(SEXP xSEXP, SEXP ySEXP, SEXP wSEXP, SEXP KSEXP, SEXP maxlSEXP, SEXP jumpsSEXP, SEXP minlSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type w(wSEXP);
+    Rcpp::traits::input_parameter< int >::type K(KSEXP);
+    Rcpp::traits::input_parameter< int >::type maxl(maxlSEXP);
+    Rcpp::traits::input_parameter< int >::type jumps(jumpsSEXP);
+    Rcpp::traits::input_parameter< int >::type minl(minlSEXP);
+    rcpp_result_gen = Rcpp::wrap(recursion_wsse_K_c(x, y, w, K, maxl, jumps, minl));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_dpseg_na_matrix", (DL_FUNC) &_dpseg_na_matrix, 1},
@@ -157,6 +194,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_dpseg_recursion_matrix", (DL_FUNC) &_dpseg_recursion_matrix, 11},
     {"_dpseg_scoref_c", (DL_FUNC) &_dpseg_scoref_c, 10},
     {"_dpseg_scoref_oldc", (DL_FUNC) &_dpseg_scoref_oldc, 10},
+    {"_dpseg_recursion_wsse_c", (DL_FUNC) &_dpseg_recursion_wsse_c, 10},
+    {"_dpseg_recursion_wsse_K_c", (DL_FUNC) &_dpseg_recursion_wsse_K_c, 7},
     {NULL, NULL, 0}
 };
 
