@@ -1,0 +1,14 @@
+Meta
+doc
+vignettes/dpseg.html
+/doc/
+/Meta/
+# build artefacts
+src/*.o
+src/*.so
+src/*.dll
+*.Rcheck/
+dpseg_*.tar.gz
+.Rhistory
+# vignette figures written by knitr (fig.path = ".")
+vignettes/.*.png
