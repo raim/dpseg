@@ -55,6 +55,13 @@ do not change, except for an explicit `minl = 2` (see below).
   user-supplied score matrix (section "Custom scores" in `?dpseg`, and
   a multivariate example with 2-point segments in the vignette).
 
+* New `diagnoseNoise()` checks whether the noise is constant, follows
+  the level of the data or changes along x, and whether it is
+  autocorrelated, and recommends a score (`type="sse"` or `"wsse"`,
+  with noise-model weights) and a penalty rule (`P="bic"` or the
+  penalty path). It only recommends; no defaults change. `print` and
+  `plot` methods.
+
 ## Documentation
 
 * The vignette is split into four: the general introduction
