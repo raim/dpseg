@@ -237,6 +237,7 @@ recursion_linreg <- function(x, y, maxl, jumps=0, P=0, minl=3, S0=1,
 }
 
 
+# nocov start: legacy, not used by dpseg()
 ### NOTE: outdated first version, kept for demonstration purposes
 ## for recursion_old S[i] + score[i+jumps][j]
 
@@ -295,3 +296,4 @@ recursion_old <- function(x, y, maxl, jumps=0, P=0, minl=3, S0, type="var",
     }
     list(imax=imax, S=S, SCR=SCR)
 }
+# nocov end

@@ -39,6 +39,7 @@ fitscore <- function(x, y, minl=0, maxl=Inf,
 
 }
 
+# nocov start: alternative versions, not used by dpseg_old()
 ## direct calculation of error function after PFS, 20181219
 ## this was then used as a basis for the new Rcpp implementation
 fitscored <- function(x, y, minl=0, maxl=Inf, scoref, fitf) {
@@ -100,6 +101,8 @@ fitscorel <- function(x, y, minl=0, maxl=Inf,
     EPS <- do.call(cbind, fsl)
     invisible(EPS)
 }
+# nocov end
+
 
 ## recursion: calculate S_j
 ## 
@@ -292,6 +295,7 @@ dpseg_old <- function(x, y, minl, maxl=length(x), P=0, EPS, store.matrix=FALSE,
 }
 
 
+# nocov start: unused
 ## UNUSED OLD R IMPLEMENTATION OF THE DYN.PROG. RECURSION
 ## NOW IN src/segment.cpp; can be used by passing dpseg:::scoref
 ## as argument scorefnc to dpseg
@@ -373,3 +377,4 @@ scoref_oldr <- function(x, y, minl, maxl, P, storem=FALSE) {
     if ( storem ) invisible(list(S=S, imax=imax, ivar=ieps, EPS=EPS))
     else invisible(list(S=S, imax=imax, values=list(ivar=ieps)))
 }
+# nocov end

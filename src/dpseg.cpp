@@ -530,6 +530,8 @@ List recursion_matrix(NumericVector x, NumericMatrix y, int maxl,
 		      Named("imax") = imax); /* back-tracing  */
 }
 
+// # nocov start: legacy recursions scoref_c and scoref_oldc, not
+// used by dpseg() since 0.1, kept for demonstration
 /// S_j = max_{j-maxl < i <= j-minl} S_i + fitscore(i+1,j) - P
 /// NOTE: outdated, kept for demonstration purposes; S0
 /// jumps and S0 have no effect, just kept for consistency with wrapper
@@ -867,6 +869,8 @@ List scoref_oldc(NumericVector x, NumericVector y,
 		      Named("values") = values, /* variance */
 		      Named("SCR") = SCR);  
 }
+
+// # nocov end
 
 /// S_j = max_{j-maxl < i <= j-minl} S_[i-jumps] + score(i,j) - P for a
 /// score functor; the same initialization, indexing and tie-breaking as
