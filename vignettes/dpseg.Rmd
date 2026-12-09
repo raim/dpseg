@@ -41,10 +41,16 @@ $$
 $$
 
 The R package `dpseg` performs piecewise linear segmentation of
-2-dimensional data by a dynamic programming algorithm
-[@Bellman1961]. It was developed for time series data, dissection of
-bacterial growth phases, and for genome-wide read-count data from next
-generation sequencing.
+2-dimensional data by a dynamic programming algorithm. The problem of
+approximating a curve by line segments was posed by Stone
+[@Stone1961], and Richard Bellman, the inventor of dynamic
+programming, solved it by dynamic programming in the same year
+[@Bellman1961]. `dpseg` implements this recursion with selectable
+scoring functions, minimal and maximal segment lengths, the option of
+discontinuous jumps between segments, and an incremental $O(1)$
+update of the scores. It was developed for time series data,
+dissection of bacterial growth phases, and for genome-wide read-count
+data from next generation sequencing.
 
 `print`, `plot` and `predict` methods allow quick evaluation of the
 results.  Parameter scanning routines (`estimateP`, `scanP`) help to
@@ -664,7 +670,9 @@ if (!REDOLONG) {
 Segmentation by dynamic programming:
 
 * The approach of `dpseg` is straightforward and was first suggested by the
-  inventor of dynamic programming [@Bellman1961, @Bellman1962],
+  inventor of dynamic programming [@Bellman1961; @Bellman1962], for the
+  curve-approximation problem posed by Stone [@Stone1961]; see also the
+  follow-ups [@Gluss1962; @Bellman1969],
 * Piecewise linear time series segmentation by dynamic programming
   [@Lemire2007] and more detailed arXive version in [@Lemire2006],
 * The `RcppDynProg` R package [@Mount2019] follows a very similar approach to

@@ -25,6 +25,9 @@ changes of 0.1.2 and 0.1.3 (summarised below from the git history).
 * Repository and bug reports moved to GitHub
   (<https://github.com/raim/dpseg>); GitLab stays as a mirror.
 * Suggests now lists bookdown and rmarkdown, which the vignette uses.
+* Vignette: the introduction credits the problem to Stone (1961) and its
+  dynamic programming solution to Bellman (1961); Gluss (1962) and
+  Bellman & Roth (1969) added to related work.
 
 ## Changes since 0.1.1 (versions 0.1.2 and 0.1.3, not on CRAN)
 
