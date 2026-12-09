@@ -12,6 +12,10 @@ run-name: >-
   ${{ github.event.inputs.name || github.event.inputs.config }}
 
 on:
+  # dpseg: also run on pushes to the development branch; workflow_dispatch
+  # (rhub::rhub_check()) only works once this file is on the default branch
+  push:
+    branches: [dev-0.2.0]
   workflow_dispatch:
     inputs:
       config:
@@ -39,7 +43,7 @@ jobs:
     # NO NEED TO CHECKOUT HERE
     - uses: r-hub/actions/setup@v1
       with:
-        config: ${{ github.event.inputs.config }}
+        config: ${{ github.event.inputs.config || 'linux,windows,macos-arm64,ubuntu-next,clang-asan' }}
       id: rhub-setup
 
   linux-containers:
