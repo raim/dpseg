@@ -16,7 +16,7 @@
 #' @importFrom utils head tail
 #' @importFrom grDevices dev.off jpeg
 #' @importFrom graphics abline arrows axis lines mtext par plot points
-#' @importFrom stats lm coef var predict cor residuals smooth.spline median mad
+#' @importFrom stats lm coef var predict cor residuals smooth.spline median mad qchisq pchisq
 #' @importFrom Rcpp evalCpp 
 #'@useDynLib dpseg
 "_PACKAGE"
