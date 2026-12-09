@@ -560,16 +560,6 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
         segs <- cbind(segs, r2=val$irsq[maxi])
         segs <- cbind(segs, var=val$ivar[maxi])
 
-        # nocov start: only the legacy recursion scoref_c returns jvar
-        ## TODO: perhaps remove the alternative scoring function and skip this?
-        ## for S[i] + score(i+1,j)
-        if ( "jvar"%in%names(val) ) {
-            segs[1,"var"] <- val$jvar[segs[1,"end"]]
-            segs[1,"intercept"] <- val$jcpt[segs[1,"end"]]
-            segs[1,"slope"] <- val$jslp[segs[1,"end"]]
-            segs[1,"r2"] <- val$jrsq[segs[1,"end"]]
-        }
-        # nocov end
         ## correct intercepts!
         segs[,"intercept"] <- segs[,"intercept"] - segs[,"slope"]*x1
     } else if ( store.values && !is.null(K) && type!="matrix" ) {

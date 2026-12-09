@@ -25,14 +25,6 @@ recursion_matrix <- function(x, y, maxl, jumps = 0L, P = 0, minl = 3L, S0 = 1.0,
     .Call('_dpseg_recursion_matrix', PACKAGE = 'dpseg', x, y, maxl, jumps, P, minl, S0, type, storem, storev, scoref)
 }
 
-scoref_c <- function(x, y, minl, maxl, P, S0, type = "var", jumps = 1L, storem = 0L, storev = 1L) {
-    .Call('_dpseg_scoref_c', PACKAGE = 'dpseg', x, y, minl, maxl, P, S0, type, jumps, storem, storev)
-}
-
-scoref_oldc <- function(x, y, minl, maxl, P, S0, type = "var", jumps = 0L, storem = 0L, storev = 1L) {
-    .Call('_dpseg_scoref_oldc', PACKAGE = 'dpseg', x, y, minl, maxl, P, S0, type, jumps, storem, storev)
-}
-
 recursion_wsse_c <- function(x, y, w, maxl, jumps = 0L, P = 0, minl = 3L, S0 = 1.0, storem = 0L, storev = 1L) {
     .Call('_dpseg_recursion_wsse_c', PACKAGE = 'dpseg', x, y, w, maxl, jumps, P, minl, S0, storem, storev)
 }

@@ -56,6 +56,10 @@ Returns a list of result structures very similar to the
     structures.
 }
 \description{
+\strong{Deprecated} since dpseg 0.2.0 and to be removed in 0.3.0;
+use \code{\link{dpseg}}.
+}
+\details{
 See  \code{\link{dpseg}} for a current version of this algorithm.
 Note: this was a first test implementation of the linear
 piecewise segmentation by a dynamic programming approach.
@@ -67,8 +71,7 @@ See there for details on the algorithm.
 This version is kept alive, since it is a more general implementation,
 allowing to test different regression and scoring functions by
 command-line arguments.
-}
-\details{
+
 The recursion calculates \eqn{S_j = max ( S_i +
 fitscore(i+1,j)) - P}, where the fitscore is the variance of the
 residuals of a linear regression (\code{lm(y~x})) between

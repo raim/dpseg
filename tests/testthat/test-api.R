@@ -144,7 +144,8 @@ test_that("scanP and estimateP: plots and messages", {
 
 test_that("old dpseg implementation still runs", {
     d <- sim_xy()
-    o <- dpseg_old(d$x, d$y, minl = 3, P = 0.1, verb = 0)
+    expect_warning(o <- dpseg_old(d$x, d$y, minl = 3, P = 0.1, verb = 0),
+                   "deprecated")
     expect_true(is.list(o))
 })
 
@@ -297,10 +298,13 @@ test_that("R recursions: score matrix, stored matrix, default maxl", {
 
 test_that("old dpseg implementation: messages and a stored matrix", {
     d <- sim_xy()
-    expect_output(o <- dpseg_old(d$x[1:20], d$y[1:20], minl = 3, P = 0.1,
-                                 store.matrix = TRUE, verb = 1),
-                  "recursion")
-    o2 <- dpseg_old(d$x[1:20], d$y[1:20], minl = 3, P = 0.1, EPS = o$EPS)
+    expect_warning(
+        expect_output(o <- dpseg_old(d$x[1:20], d$y[1:20], minl = 3,
+                                     P = 0.1, store.matrix = TRUE, verb = 1),
+                      "recursion"),
+        "deprecated")
+    o2 <- suppressWarnings(dpseg_old(d$x[1:20], d$y[1:20], minl = 3,
+                                     P = 0.1, EPS = o$EPS))
     expect_equal(o2$segments, o$segments)
 })
 

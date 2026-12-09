@@ -39,69 +39,6 @@ fitscore <- function(x, y, minl=0, maxl=Inf,
 
 }
 
-# nocov start: alternative versions, not used by dpseg_old()
-## direct calculation of error function after PFS, 20181219
-## this was then used as a basis for the new Rcpp implementation
-fitscored <- function(x, y, minl=0, maxl=Inf, scoref, fitf) {
-
-    vect <- rep(NA, length(x))
-    sy <- sx <- sy2 <- sx2 <- sxy <- vect
-    sy2[1] <- y[1]^2
-    sx2[1] <- x[1]^2
-    sy[1] <- y[1]
-    sx[1] <- x[1]
-    sxy[1] <- y[1]*x[1]
-    eps <- matrix(NA, nrow=length(x), ncol=length(x)) # former FS!
-    for ( j in 2:length(x) ) {
-        sy2[j] <- sy2[j-1] + y[j]^2      # \sum y^2
-        sy[j] <-  sy[j-1] + y[j] 
-        sx2[j] <- sx2[j-1] + x[j]^2      # \sum x^2
-        sx[j] <-  sx[j-1] + x[j] 
-        sxy[j] <- sxy[j-1] + x[j]*y[j]   # \sum x*y
-        if ( j-minl >=  max(1,j-maxl) )
-            for ( i in max(1,j-maxl):(j-minl) ){
-                n <- j-i
-                ## Syy = \sum y^2 - (\sum y)^2/n
-                Syy <- (sy2[j] - sy2[i]) - (sy[j]-sy[i])^2/n
-                ## Sxx = \sum x^2 - (\sum x)^2/n
-                Sxx <- (sx2[j] - sx2[i]) - (sx[j]-sx[i])^2/n
-                ## Sxy = \sum x*y - sum(x)*sum(y)/n
-                Sxy <- (sxy[j] - sxy[i]) - (sx[j]-sx[i])*(sy[j]-sy[i])/n
-                ## variance, from i to j:
-                eps[i,j] <- (Syy - Sxy^2/Sxx) / (n-1)
-            }
-    }
-    invisible(-eps)
-}
-
-
-## fitscore version using apply, BUT NOT REALLY FASTER!
-## was tested in dpseg_example.R
-fitscorel <- function(x, y, minl=0, maxl=Inf,
-                      fitf=linregf, scoref=varscore) {
-    ## calculate fits using apply loops
-    fsl <- lapply(seq_along(x), function(j) {
-        fs <- rep(NA, length(x))
-        if ( j-minl >=  max(1,j-maxl) ) {
-            rng <-max(1,j-maxl):(j-minl) 
-            fs[rng] <- sapply(rng, function(i) {
-                rng <- (i+1):j
-                yn <- y[rng]
-                xn <- x[rng]
-                ## remove NA or infinite data (used on log of exp. data!)
-                xn <- xn[!is.na(yn)&is.finite(yn)]
-                yn <- yn[!is.na(yn)&is.finite(yn)]
-                if ( length(yn)>1 ) 
-                    return(scoref(xn, yn, fitf=fitf))
-                else (return(NA))
-            })
-        }
-        fs
-    })
-    EPS <- do.call(cbind, fsl)
-    invisible(EPS)
-}
-# nocov end
 
 
 ## recursion: calculate S_j
@@ -184,6 +121,9 @@ fitseg_old <- function(x,y,segments, fitf=linregf) {
 
 #' inefficient \code{\link{dpseg}} implementation
 #'
+#' \strong{Deprecated} since dpseg 0.2.0 and to be removed in 0.3.0;
+#' use \code{\link{dpseg}}.
+#'
 #' See  \code{\link{dpseg}} for a current version of this algorithm.
 #' Note: this was a first test implementation of the linear
 #' piecewise segmentation by a dynamic programming approach.
@@ -248,6 +188,10 @@ dpseg_old <- function(x, y, minl, maxl=length(x), P=0, EPS, store.matrix=FALSE,
                      fitscoref=fitscore, fitf=linregf, scoref=varscore,
                      verb=0) {
 
+    .Deprecated("dpseg", package="dpseg",
+                msg=paste("'dpseg_old' is deprecated and will be removed",
+                          "in dpseg 0.3.0; use 'dpseg' instead."))
+
     ## 1) construct fitscore matrix
     if ( missing(EPS) ) {
         if ( verb>0 )
@@ -293,88 +237,3 @@ dpseg_old <- function(x, y, minl, maxl=length(x), P=0, EPS, store.matrix=FALSE,
     class(Sj) <- "dpseg"
     invisible(Sj)
 }
-
-
-# nocov start: unused
-## UNUSED OLD R IMPLEMENTATION OF THE DYN.PROG. RECURSION
-## NOW IN src/segment.cpp; can be used by passing dpseg:::scoref
-## as argument scorefnc to dpseg
-## NOTE: this ignores minl at the beginning!
-scoref_oldr <- function(x, y, minl, maxl, P, storem=FALSE) {
-    
-    N <- length(x)
-
-    ## A) INITIALIZATION
-    ## initialize Scoring vector
-    S <- imax <- ieps <- rep(0, N)
-    S[seq_len(minl)] <- 0 - P
-    
-    ## initialize x2, y2, xy
-    sy <- sx <- sy2 <- sx2 <- sxy <- rep(NA, N)
-    sx[1] <- x[1]
-    sy[1] <- y[1]
-    sx2[1] <- x[1]^2
-    sy2[1] <- y[1]^2
-    sxy[1] <- y[1]*x[1]
-    
-    ## store matrix: only required for educational movies!
-    if ( storem ) 
-        EPS <- matrix(NA, nrow=length(x), ncol=length(x)) # former FS!
-    
-    
-    ## B) RECURSION
-    for ( j in 2:length(x) ) {
-        
-        ## fill up variances
-        sx[j] <-  sx[j-1]  + x[j]        # \sum x
-        sy[j] <-  sy[j-1]  + y[j]        # \sum y
-        sx2[j] <- sx2[j-1] + x[j]^2      # \sum x^2
-        sy2[j] <- sy2[j-1] + y[j]^2      # \sum y^2
-        sxy[j] <- sxy[j-1] + x[j]*y[j]   # \sum x*y
-        
-        ## only calculate S[i] if required
-        if ( j-minl >=  max(1,j-maxl) ) {
-            ## calculate all scores i->j
-            si <- rep(-Inf, j-minl)
-            epsi <- rep(0, j-minl)
-
-            ## analyze Sxx==0 for yeast chr2, j=476359, i=476354
-            ##for (j in 476359 )
-
-            for ( i in max(1,j-maxl):(j-minl) ){
-                n <- j-i
-                ## Syy = \sum y^2 - (\sum y)^2/n
-                Syy <- (sy2[j]-sy2[i]) - (sy[j]-sy[i])^2/n
-                ## Sxx = \sum x^2 - (\sum x)^2/n
-                Sxx <- (sx2[j]-sx2[i]) - (sx[j]-sx[i])^2/n
-                ## Sxy = \sum x*y - sum(x)*sum(y)/n
-                Sxy <- (sxy[j]-sxy[i]) - (sx[j]-sx[i])*(sy[j]-sy[i])/n
-
-                ##cat(paste(Sxx,"\n"))
-                ##if ( Sxx==0 ) stop(i)
-                ##}
-                
-                ## SCORING FUNCTION: variance, from i to j:
-                epsi[i] <- (Syy - Sxy^2/Sxx) / (n-1)
-                
-                ## calculate score
-                if ( Sxx!=0 ) # TODO: why can Sxx be 0?
-                    si[i] <- S[i] - epsi[i] - P
-                
-                if ( storem )
-                    EPS[i,j] <- -epsi[i]
-            }
-            
-            ## get maximum 
-            S[j] <- max(si)
-            ## ... and store which i yielded maximum
-            imax[j] <- which.max(si)
-            ## ... and variances i+1 to j
-            ieps[j] <- epsi[imax[j]]
-        }
-     }
-
-    if ( storem ) invisible(list(S=S, imax=imax, ivar=ieps, EPS=EPS))
-    else invisible(list(S=S, imax=imax, values=list(ivar=ieps)))
-}
-# nocov end

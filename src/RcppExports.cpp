@@ -107,46 +107,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// scoref_c
-List scoref_c(NumericVector x, NumericVector y, int minl, int maxl, double P, double S0, const String type, bool jumps, bool storem, bool storev);
-RcppExport SEXP _dpseg_scoref_c(SEXP xSEXP, SEXP ySEXP, SEXP minlSEXP, SEXP maxlSEXP, SEXP PSEXP, SEXP S0SEXP, SEXP typeSEXP, SEXP jumpsSEXP, SEXP storemSEXP, SEXP storevSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericVector >::type x(xSEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< int >::type minl(minlSEXP);
-    Rcpp::traits::input_parameter< int >::type maxl(maxlSEXP);
-    Rcpp::traits::input_parameter< double >::type P(PSEXP);
-    Rcpp::traits::input_parameter< double >::type S0(S0SEXP);
-    Rcpp::traits::input_parameter< const String >::type type(typeSEXP);
-    Rcpp::traits::input_parameter< bool >::type jumps(jumpsSEXP);
-    Rcpp::traits::input_parameter< bool >::type storem(storemSEXP);
-    Rcpp::traits::input_parameter< bool >::type storev(storevSEXP);
-    rcpp_result_gen = Rcpp::wrap(scoref_c(x, y, minl, maxl, P, S0, type, jumps, storem, storev));
-    return rcpp_result_gen;
-END_RCPP
-}
-// scoref_oldc
-List scoref_oldc(NumericVector x, NumericVector y, int minl, int maxl, double P, double S0, const String type, bool jumps, bool storem, bool storev);
-RcppExport SEXP _dpseg_scoref_oldc(SEXP xSEXP, SEXP ySEXP, SEXP minlSEXP, SEXP maxlSEXP, SEXP PSEXP, SEXP S0SEXP, SEXP typeSEXP, SEXP jumpsSEXP, SEXP storemSEXP, SEXP storevSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericVector >::type x(xSEXP);
-    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
-    Rcpp::traits::input_parameter< int >::type minl(minlSEXP);
-    Rcpp::traits::input_parameter< int >::type maxl(maxlSEXP);
-    Rcpp::traits::input_parameter< double >::type P(PSEXP);
-    Rcpp::traits::input_parameter< double >::type S0(S0SEXP);
-    Rcpp::traits::input_parameter< const String >::type type(typeSEXP);
-    Rcpp::traits::input_parameter< bool >::type jumps(jumpsSEXP);
-    Rcpp::traits::input_parameter< bool >::type storem(storemSEXP);
-    Rcpp::traits::input_parameter< bool >::type storev(storevSEXP);
-    rcpp_result_gen = Rcpp::wrap(scoref_oldc(x, y, minl, maxl, P, S0, type, jumps, storem, storev));
-    return rcpp_result_gen;
-END_RCPP
-}
 // recursion_wsse_c
 List recursion_wsse_c(NumericVector x, NumericVector y, NumericVector w, int maxl, bool jumps, double P, int minl, double S0, bool storem, bool storev);
 RcppExport SEXP _dpseg_recursion_wsse_c(SEXP xSEXP, SEXP ySEXP, SEXP wSEXP, SEXP maxlSEXP, SEXP jumpsSEXP, SEXP PSEXP, SEXP minlSEXP, SEXP S0SEXP, SEXP storemSEXP, SEXP storevSEXP) {
@@ -192,8 +152,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_dpseg_recursion_linreg_K_c", (DL_FUNC) &_dpseg_recursion_linreg_K_c, 7},
     {"_dpseg_recursion_matrix_K", (DL_FUNC) &_dpseg_recursion_matrix_K, 5},
     {"_dpseg_recursion_matrix", (DL_FUNC) &_dpseg_recursion_matrix, 11},
-    {"_dpseg_scoref_c", (DL_FUNC) &_dpseg_scoref_c, 10},
-    {"_dpseg_scoref_oldc", (DL_FUNC) &_dpseg_scoref_oldc, 10},
     {"_dpseg_recursion_wsse_c", (DL_FUNC) &_dpseg_recursion_wsse_c, 10},
     {"_dpseg_recursion_wsse_K_c", (DL_FUNC) &_dpseg_recursion_wsse_K_c, 7},
     {NULL, NULL, 0}

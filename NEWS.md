@@ -79,9 +79,17 @@ do not change, except for an explicit `minl = 2` (see below).
   equal `lm()` and weighted `lm()`; the R recursions equal the C++
   recursions for every score type, including wsse.
 * Tests of argument errors and warnings, plots and `movie()`. Test
-  coverage (covr) is 99% of the code in use; legacy code that
-  `dpseg()` does not call (`scoref_c`, `scoref_oldc`, `recursion_old`
-  and alternatives in R/old.R) is marked `# nocov`.
+  coverage (covr, R and C++) is 98.6%.
+
+## Deprecated and removed
+
+* `dpseg_old()` is deprecated and will be removed in 0.3.0; use
+  `dpseg()`.
+* Removed unused internal code: the C++ recursions `scoref_c` and
+  `scoref_oldc`, the R recursion `recursion_old` with its `scorexy_*`
+  helpers, and the unused alternatives in R/old.R (`fitscored`,
+  `fitscorel`, `scoref_oldr`). None of them was exported or called by
+  `dpseg()`.
 
 ## Documentation
 
