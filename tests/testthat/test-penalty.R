@@ -69,7 +69,9 @@ test_that("penaltyPath finds every segmentation of a P grid", {
     expect_true(all(diff(path$K) < 0))
     expect_equal(path$P.max[-nrow(path)], path$P.min[-1])
     expect_equal(tail(path$K, 1), 1)
+    ## stay inside the path: exp(log(P)) can round above P.max (macOS libm)
     grid <- exp(seq(log(0.05), log(max(path$P.max)), length.out = 150))
+    grid <- pmin(grid, max(path$P.max))
     for (p in grid) {
         k <- nrow(dpseg(d$x, d$y, type = "sse", jumps = TRUE, P = p,
                         verb = 0)$segments)
