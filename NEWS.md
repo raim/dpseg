@@ -1,3 +1,55 @@
+# dpseg 0.2.0
+
+Ease-of-use release: score and penalty choice, a fixed number of
+segments, and selection of single segments. Results of existing calls
+do not change, except for an explicit `minl = 2` (see below).
+
+## New features
+
+* `type = "sse"`: the residual sum of squares as score,
+  `-(Syy - Sxy^2/Sxx)`, calculated from the running sums in the C++
+  recursion (also in the R recursions, for checks). Unlike the default
+  `type = "var"` (`"sse"` divided by `n - 1`) it grows with segment
+  length, and with `jumps = TRUE` it gives the same break-points as
+  `strucchange::breakpoints()`; no precomputed `-SSE` score matrix is
+  needed anymore.
+* `dpseg(..., K = )`: the best segmentation into exactly `K` segments,
+  by a dynamic programming recursion over the number of segments
+  (C++, for all score types and for score matrices). The total score is
+  returned as `score`.
+* `dpseg(..., P = "bic")`: penalty `P = 3 sigma^2 log(N)` from the data,
+  with `type = "sse"` (the default type when `P = "bic"`).
+* `selectP()`: the penalty rule behind `P = "bic"`, with the factor `c`
+  and the noise variance `sigma2` as arguments, and a floor for
+  noise-free data.
+* `estimateNoise()`: noise variance from the pseudo-residuals of Gasser
+  et al. (1986), which remove local linear trends; method `"mad"`
+  (default, robust to break-points and outliers), `"diff"` or
+  `"spline"` (the value of `estimateP()`, which is unchanged).
+* `penaltyPath()`: all distinct segmentations over a range of P (CROPS
+  algorithm), with their P intervals, numbers of segments and total
+  scores; `plot()` shows the number of segments against P and the
+  score against the number of segments ("elbow"), `print()` the table.
+* `selectSegment()`: the steepest, flattest, first, last or longest
+  segment of a result, optionally only among segments with a minimal
+  number of points or r-squared; e.g. the maximal growth rate from the
+  steepest segment of log(OD).
+* `minl = 2` is now allowed (it was raised to 3 with a warning), for
+  custom score matrices, where 2-point segments can be meaningful;
+  `minl < 2` is raised to 2. Calls with an explicit `minl = 2` now
+  return different results.
+* Documented the custom score path, `dpseg(y = SCR)` with a
+  user-supplied score matrix (section "Custom scores" in `?dpseg`, and
+  a multivariate example with 2-point segments in the vignette).
+
+## Documentation
+
+* Vignette: the sse score; new section on choosing P by rule, a fixed
+  number of segments and the penalty path; selecting the steepest
+  segment; custom score matrices for multivariate data.
+* Suggests strucchange, used in tests that check `type = "sse"`
+  against `strucchange::breakpoints()`.
+
 # dpseg 0.1.4
 
 First CRAN release since 0.1.1 (2020); it also contains the unreleased
