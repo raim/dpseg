@@ -12,13 +12,29 @@
 #'     the microtiter plate.
 "oddata"
 
-### RNA-seq read-count data
-### 
-### @source Douglas B. Murray, Rainer Machne
-### @format A data frame with columns:
-### \describe{
-### \item{position:}{genomic position}
-### \item{readcount:}{RNA-seq read-counts}
-### }
- ##"rnaseq"
-NULL
+### RNA-seq coverage of one yeast locus, Machne, Murray & Stadler 2017
+
+#' RNA-seq coverage of a budding yeast locus.
+#'
+#' Strand-specific RNA-seq coverage of a 7.6 kb region of the budding
+#' yeast genome that encompasses four genes and a regulatory upstream
+#' non-coding RNA, from a time series of 24 samples taken every 4 min
+#' over 2.5 cycles of the respiratory oscillation of a continuous
+#' culture (Machne, Murray & Stadler 2017). The coverage is summed
+#' over the 24 samples and averaged over windows of 20 nt. It is derived
+#' from the example data \code{tsd} (\code{primseg436}) of the R
+#' package segmenTier, where the full time series is used for
+#' clustering-based segmentation.
+#'
+#' @source Douglas B. Murray, Rainer Machne; Machne R, Murray DB,
+#'     Stadler PF (2017). Similarity-based segmentation of
+#'     multi-dimensional signals. Scientific Reports 7:12355.
+#'     \doi{10.1038/s41598-017-12401-8}
+#' @format A data frame with 382 rows and columns:
+#' \describe{
+#' \item{position:}{first nucleotide of the 20-nt window, relative to
+#'     the start of the region}
+#' \item{coverage:}{mean coverage in the window, summed over the 24
+#'     time points (normalized read counts)}
+#' }
+"rnaseq"

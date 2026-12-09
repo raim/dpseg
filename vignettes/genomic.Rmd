@@ -1,0 +1,152 @@
+---
+title: "dpseg: Genomic Data"
+author: "Rainer Machn&eacute;"
+date: "`r format(Sys.time(), '%d %m %Y')`"
+output:
+    bookdown::html_document2:
+        base_format: rmarkdown::html_vignette
+        toc: true
+        fig_caption: true
+bibliography: dpseg.bib
+vignette: >
+  %\VignetteIndexEntry{dpseg: Genomic Data}
+  %\VignetteEngine{knitr::rmarkdown}
+  \usepackage[utf8]{inputenc}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, fig.height = 3, fig.width = 7,
+                      fig.align = "center")
+```
+
+```{r, include=FALSE}
+par(mai=c(.5,.5,.3,.1), mgp=c(1.2,.3,0), tcl=-.25, cex.main=.75)
+```
+
+Read coverage of RNA-seq data along a genome rises and falls with
+transcribed units, and within them it often has a slope, e.g. from
+degradation or processing, or ramps at the ends of transcripts. A
+piecewise linear segmentation of the coverage along a locus captures
+both levels and slopes. This vignette uses the example data `rnaseq`:
+strand-specific RNA-seq coverage of a 7.6 kb region of the budding
+yeast genome with four genes and an upstream non-coding RNA, summed
+over a time series of 24 samples and averaged over windows of 20 nt
+[@Machne2017].
+
+```{r data, fig.cap="RNA-seq coverage along the locus, on the log scale."}
+library(dpseg)
+x <- rnaseq$position
+y <- log(rnaseq$coverage + 1)
+plot(x, y, xlab="position, nt", ylab="log(coverage + 1)", cex=.5)
+```
+
+# Weights from the Count Model
+
+Read counts are roughly Poisson-distributed, often over-dispersed:
+their variance grows with the mean, $\mathrm{Var}(c) \approx \phi c$. On
+the log scale, $\mathrm{Var}(\log(c+1)) \approx \phi/(c+1)$, so the
+noise is large where the coverage is low. The weighted score
+`type="wsse"` with weights $w_i = c_i+1$ accounts for this; the
+unknown factor $\phi$ is estimated from the data by `selectP`, from
+the weighted pseudo-residuals (`?estimateNoise`):
+
+```{r bic, fig.cap="Weighted score, weights coverage + 1, with the BIC-like penalty."}
+w <- rnaseq$coverage + 1
+P <- selectP(x, y, type="wsse", weights=w)
+attr(P, "sigma2") # estimated dispersion factor
+segb <- dpseg(x, y, weights=w, P="bic", jumps=TRUE, verb=0)
+nrow(segb$segments)
+plot(segb, cex=.5, vlines=FALSE)
+```
+
+# The BIC Rule vs the Penalty Path
+
+The BIC-like rule gives `r nrow(segb$segments)` segments. It assumes
+independent noise, but coverage is strongly autocorrelated: each read
+covers several windows, and neighbouring windows share most of their
+reads. The pseudo-residuals of neighbouring windows are then small,
+the noise is underestimated, and the rule over-segments. The penalty
+path shows the alternatives:
+
+```{r path, fig.height=2.7, fig.width=8, fig.cap="Penalty path of the weighted score."}
+pp <- penaltyPath(x, y, type="wsse", weights=w, jumps=TRUE, P=c(1, 1e5))
+plot(pp, log.P=TRUE, mark=11)
+pp$path[pp$path$K <= 14, ]
+```
+
+The score improves steeply up to about 10 segments and slowly after;
+the segmentation into 11 segments is optimal over a wide range of $P$
+(red), a sign of a stable choice. A penalty from that range, or `K`,
+gives it. For comparison, the unweighted score `type="sse"` with the
+same number of segments:
+
+```{r k11, fig.height=5, fig.cap="Segmentation into 11 segments, with count weights (top) and unweighted (bottom)."}
+par(mfrow=c(2,1))
+seg11 <- dpseg(x, y, weights=w, K=11, jumps=TRUE, verb=0)
+plot(seg11, cex=.5, main="type=\"wsse\", weights coverage + 1, K=11")
+segu <- dpseg(x, y, type="sse", K=11, jumps=TRUE, verb=0)
+plot(segu, cex=.5, main="type=\"sse\", unweighted, K=11")
+```
+
+# Weighted or Not?
+
+The count weights are right for the noise, but they also change what
+the fit looks at: a window with coverage 300 weighs 300 times more
+than one with coverage 0. The weighted lines follow the transcribed
+regions closely and run through short stretches of low coverage
+between them (top, near 2000 and 4200 nt), so the borders of
+transcribed units into silent regions are blurred. The unweighted
+score on the log scale, which already compresses the range of the
+counts, gives each window the same say and separates the silent
+stretches (bottom). For the borders of transcribed units the
+unweighted log coverage is the better choice here; the weights help
+when the slopes and levels within well-covered regions matter, or for
+data with a smaller range of coverage.
+
+# Piecewise Linear or Piecewise Constant?
+
+`dpseg` fits lines. If only the coverage level matters, e.g. to call
+transcribed units, a piecewise constant model, the segment mean, is
+the classical choice; dpseg can use it through a score matrix
+(`vignette("customscores")`), here the sum of squared deviations from
+the segment mean, from cumulative sums:
+
+```{r constant, fig.cap="Piecewise constant (gray) and piecewise linear (black) segmentation into 11 segments, unweighted."}
+N <- length(y)
+cy <- cumsum(c(0, y)); cy2 <- cumsum(c(0, y^2))
+SCR <- matrix(NA, N, N)
+for ( i in 1:(N-1) ) {
+    j <- (i+1):N
+    n <- j - i + 1
+    SCR[i,j] <- -((cy2[j+1] - cy2[i]) - (cy[j+1] - cy[i])^2/n)
+}
+segc <- dpseg(y=SCR, K=11, jumps=TRUE, verb=0)
+plot(x, y, cex=.5, col="gray", xlab="position, nt", ylab="log(coverage + 1)")
+for ( k in seq_len(nrow(segc$segments)) ) {
+    r <- segc$segments$start[k]:segc$segments$end[k]
+    lines(x[range(r)], rep(mean(y[r]), 2), col="gray40", lwd=3)
+}
+lines(predict(segu), lwd=2)
+```
+
+With the same number of segments, the constant model spends segments
+on the slopes and ramps within transcribed regions and approximates
+them by steps; the linear model uses one segment per sloped stretch.
+Slopes are of interest in themselves: a coverage that falls from the
+5' to the 3' end of a transcript can reflect degradation or
+processing, and coverage ramps up and down over the length of a read
+at the ends of a transcript. Where the coverage is flat, both models
+agree.
+
+# Time Series and Other Scores
+
+Here the coverage was summed over a time series. The R package
+`segmenTier` segments the full time series of the same data instead:
+by similarity of the temporal profiles, clustered after a Fourier
+transform, it finds segments that are co-expressed in time
+[@Machne2017]; its example data `tsd` are the source of `rnaseq`.
+Count-based scores (e.g. Poisson or negative binomial likelihoods),
+multivariate data and other scores can be used with `dpseg` as a score
+matrix, see `vignette("customscores")`.
+
+# References
