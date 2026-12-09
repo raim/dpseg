@@ -51,6 +51,13 @@ second difference). For independent noise of variance
 All estimates assume independent noise. For autocorrelated data,
 e.g. random-walk-like series, the differences are small and the
 noise is underestimated.
+
+All methods return one value for the whole series. If the noise
+level changes along the series, e.g. for log-transformed optical
+densities or counts, where noise of constant size on the original
+scale becomes large at low values, the estimate reflects the
+majority of the data, and segments in the noisier parts are judged
+against too small a noise level (see \code{\link{selectP}}).
 }
 \examples{
 set.seed(1)

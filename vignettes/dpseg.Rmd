@@ -481,12 +481,32 @@ Each row of `pp$path` gives the $P$ interval (`P.min`, `P.max`) of a
 segmentation, and `pp$segments` its segments; any $P$ in the interval,
 or `K`, reproduces it.
 
-For this growth curve the BIC-like rule gives many short segments
-(Fig. \@ref(fig:bic)): the curve bends smoothly and its measurement
-noise is small, so many lines fit significantly better than few. The
-penalty path shows that the score hardly improves beyond about 10
-segments, and a larger $P$ (or `K`) from this range may suit the
-purpose better.
+For this growth curve the BIC-like rule gives many short segments,
+most of them early in the curve (Fig. \@ref(fig:bic)). The rule
+assumes that the noise level is the same along the data, and this is
+not the case here: the measurement noise of the optical density is
+of about constant size, so on the log scale it is large at low OD,
+early in the curve, and small on the plateau. The single noise
+estimate reflects the many plateau points, and judged against it the
+early, noisy stretch is split into many short segments:
+
+```{r noiselocal}
+early <- x < 7 # OD < 0.15
+c(all=estimateNoise(x, y), early=estimateNoise(x[early], y[early]),
+  late=estimateNoise(x[!early], y[!early]))
+```
+
+A noise level that suits the noisy part can be passed to `selectP`,
+which here gives fewer segments:
+
+```{r bicearly}
+P <- selectP(x, y, sigma2=estimateNoise(x[early], y[early]))
+nrow(dpseg(x=x, y=y, type="sse", P=P, jumps=TRUE, verb=0)$segments)
+```
+
+The penalty path also shows that the score hardly improves beyond
+about 10 segments (Fig. \@ref(fig:path)), and a $P$ (or `K`) from this
+range may suit the purpose better.
 
 ## Scoring Functions: $-\mathrm{Var}(r)$ vs. $R^2$ {#scoring}
 

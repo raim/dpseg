@@ -32,6 +32,13 @@
 #' All estimates assume independent noise. For autocorrelated data,
 #' e.g. random-walk-like series, the differences are small and the
 #' noise is underestimated.
+#'
+#' All methods return one value for the whole series. If the noise
+#' level changes along the series, e.g. for log-transformed optical
+#' densities or counts, where noise of constant size on the original
+#' scale becomes large at low values, the estimate reflects the
+#' majority of the data, and segments in the noisier parts are judged
+#' against too small a noise level (see \code{\link{selectP}}).
 #' @param x x-values, generated as \code{1:length(y)} if missing
 #' @param y y-values; NA and infinite values are removed
 #' @param method "mad", "diff" or "spline", see Details
@@ -102,6 +109,16 @@ estimateNoise <- function(x, y, method=c("mad", "diff", "spline"), ...) {
 #' fewer independent data points than \eqn{N}, and the rule
 #' over-segments; such data can need much larger \code{c}. Inspect
 #' the choice with \code{\link{penaltyPath}}.
+#'
+#' The rule also assumes that the noise level is the same along the
+#' series. This is often not the case for transformed data: for
+#' \code{y=log(OD)} of a growth curve, measurement noise of constant
+#' size in OD is much larger on the log scale at low OD, early in the
+#' curve. The single \eqn{\sigma^2} then reflects the low-noise part,
+#' and the noisy part is split into many short segments. Pass a
+#' noise level suitable for the part of interest,
+#' \code{P=selectP(x, y, sigma2=...)}, e.g. \code{estimateNoise()} of
+#' that part, and compare the choice with \code{\link{penaltyPath}}.
 #'
 #' A noise variance of 0 (noise-free data) would give \eqn{P=0} and
 #' allow arbitrary break-points in straight lines; therefore
