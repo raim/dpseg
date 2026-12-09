@@ -23,7 +23,8 @@ Suggests:
     htmltools,
     RcppDynProg,
     microbenchmark,
-    ggplot2
+    ggplot2,
+    testthat (>= 3.0.0)
 LinkingTo: Rcpp
 URL: https://gitlab.com/raim/dpseg/
 License: GPL (>= 2)
@@ -31,3 +32,4 @@ Encoding: UTF-8
 LazyData: true
 VignetteBuilder: knitr
 RoxygenNote: 7.3.2
+Config/testthat/edition: 3
