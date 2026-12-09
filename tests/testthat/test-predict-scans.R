@@ -50,3 +50,18 @@ test_that("scanP reproduces frozen results, with and without matrix", {
                  verb = 0, var = FALSE)
     expect_equal(sp3, exp[, 1:2])
 })
+
+test_that("recursion var equals lm var.lm, so scanP's use.matrix mix is consistent", {
+    ## scanP(use.matrix=TRUE) reports `var` (recursion) for the first P and
+    ## `var.lm` (addLm) for the others; both are var(residuals), n-1.
+    x <- od_x()
+    y <- od_y()
+    y[c(20, 21, 100)] <- NA
+    for (jumps in c(FALSE, TRUE)) {
+        res <- suppressWarnings(dpseg(x = x, y = y, P = 1e-3, jumps = jumps,
+                                      verb = 0))
+        res <- addLm(res, x = x, y = y)
+        expect_equal(res$segments$var, res$segments$var.lm,
+                     label = paste("jumps", jumps))
+    }
+})

@@ -15,14 +15,27 @@ test_that("recursion_linreg (R) == recursion_linreg_c (C++) for var and r2", {
         }
 })
 
-test_that("recursion_linreg and _c differ for type cor (known, pre-existing)", {
-    ## Documents current 0.1.3 behaviour: the R recursion scores the
-    ## signed Pearson correlation, the C++ recursion its absolute value.
-    ## If this test fails, the implementations were harmonised: update it.
+test_that("recursion_linreg (R) == recursion_linreg_c (C++) for type cor", {
+    ## Fixed in 0.1.4: the R recursion scored the signed Pearson
+    ## correlation, the C++ recursion (and scoreij_cor) its absolute value.
     d <- sim_xy()
-    r <- dpseg:::recursion_linreg(d$x, d$y, maxl = 60, P = 0.1, type = "cor")
+    for (jumps in 0:1) {
+        r <- dpseg:::recursion_linreg(d$x, d$y, maxl = 60, jumps = jumps,
+                                      P = 0.1, type = "cor")
+        c <- dpseg:::recursion_linreg_c(d$x, d$y, maxl = 60, jumps = jumps,
+                                        P = 0.1, type = "cor")
+        expect_equal(r$S, c$S, label = paste("jumps", jumps))
+        expect_equal(as.numeric(r$imax), as.numeric(c$imax),
+                     label = paste("jumps", jumps))
+    }
+})
+
+test_that("recursion_generic with type cor matches the C++ recursion", {
+    d <- sim_xy()
+    g <- dpseg:::recursion_generic(d$x, d$y, maxl = 60, P = 0.1, type = "cor")
     c <- dpseg:::recursion_linreg_c(d$x, d$y, maxl = 60, P = 0.1, type = "cor")
-    expect_false(isTRUE(all.equal(r$S, c$S)))
+    expect_equal(g$S, c$S)
+    expect_equal(as.numeric(g$imax), as.numeric(c$imax))
 })
 
 test_that("recursion_generic with type var matches the C++ recursion", {

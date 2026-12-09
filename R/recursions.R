@@ -177,7 +177,7 @@ recursion_linreg <- function(x, y, maxl, jumps=0, P=0, minl=3, S0=1,
             ## scoring function: -var, r-squared-1 or Pearson-1 
             var <- -(Syy - Sxy*slp) / (n-1)
             r2 <- slp*slp*Sxx/Syy -1
-            cor <- slp*sqrt(Sxx/Syy) -1 # NOTE: abs(cor)
+            cor <- abs(slp)*sqrt(Sxx/Syy) -1 # abs(cor), as in C++ and scoreij_cor
 
             ## get score(i,j): vari or r2i!
             scr <- get(paste0(type), mode="numeric")
