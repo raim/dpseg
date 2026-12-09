@@ -5,12 +5,12 @@ dpseg 0.1.4: bug fix and maintenance release, the first update since
 
 ## R CMD check results
 
-0 errors | 0 warnings | n notes
+0 errors | 0 warnings | 0 notes
 
-Local: Ubuntu 24.04, R 4.3.3, `R CMD check --as-cran`.
-GitHub Actions: ubuntu-latest (release, devel), macos-latest (release),
-windows-latest (release). <!-- fill in once the workflow has run -->
-win-builder (devel, release): <!-- fill in -->
+* Local: Ubuntu 24.04, R 4.3.3, `R CMD check --as-cran`.
+* GitHub Actions (r-lib/actions): ubuntu-latest (release, devel),
+  macos-latest (release), windows-latest (release): all OK.
+* win-builder (R-devel): Status OK.
 
 Notes seen locally that come from the local setup, not the package:
 
