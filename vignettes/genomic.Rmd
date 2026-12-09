@@ -65,8 +65,16 @@ The BIC-like rule gives `r nrow(segb$segments)` segments. It assumes
 independent noise, but coverage is strongly autocorrelated: each read
 covers several windows, and neighbouring windows share most of their
 reads. The pseudo-residuals of neighbouring windows are then small,
-the noise is underestimated, and the rule over-segments. The penalty
-path shows the alternatives:
+the noise is underestimated, and the rule over-segments.
+`diagnoseNoise` detects this: the variance of pseudo-residuals from
+windows 4 apart is many times that from neighbouring windows, where
+it would be about the same for independent noise:
+
+```{r diagnose}
+diagnoseNoise(x, y)
+```
+
+The penalty path shows the alternatives:
 
 ```{r path, fig.height=2.7, fig.width=8, fig.cap="Penalty path of the weighted score."}
 pp <- penaltyPath(x, y, type="wsse", weights=w, jumps=TRUE, P=c(1, 1e5))

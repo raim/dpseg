@@ -90,6 +90,22 @@ c(all=estimateNoise(x, y), early=estimateNoise(x[early], y[early]),
   late=estimateNoise(x[!early], y[!early]))
 ```
 
+`diagnoseNoise` checks these properties and recommends a score and
+a penalty rule; it does not change anything by itself:
+
+```{r diagnose, fig.height=3, fig.width=8, fig.cap="Local noise variance against the level of log(OD) (left) and along time (right); dashed: the single, global estimate."}
+dn <- diagnoseNoise(x, y)
+dn
+plot(dn)
+```
+
+The noise of log(OD) falls with the level, with a slope of
+`r signif(dn$slope.level, 2)` of the log noise variance per unit of
+log(OD), not far from $-2$ expected for constant noise of the OD,
+i.e. weights proportional to $OD^2$ (below). The noise is not
+autocorrelated, so the BIC-like rule is fine once the score accounts
+for the changing noise.
+
 A simple remedy is to pass a noise level that suits the part of
 interest to `selectP`, e.g. that of the early stretch:
 
