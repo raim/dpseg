@@ -333,6 +333,11 @@ plot(segs)
 lines(predict(segs),lty=2, lwd=3, col="yellow")
 ```
 
+The growth curve `oddata` serves as the running example in the
+following sections. For growth curves in particular, how to choose $P$
+for them and why the noise of $\log(OD)$ is not constant along the
+curve, see `vignette("growthcurves", package="dpseg")`.
+
 ### Exploratory & Educational Movies
 
 For both, educational purposes or detailed evaluation of novel scoring
