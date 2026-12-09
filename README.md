@@ -2,21 +2,21 @@
 [![Downloads](https://cranlogs.r-pkg.org/badges/dpseg)](https://cran.r-project.org/package=dpseg)
 
 
-# R package `dpseg`: piecewise linear segmentation by a simple dynamic programing algorithm
+# R package `dpseg`: piecewise linear segmentation by a simple dynamic programming algorithm
 
 authors: "Rainer Machne, Peter F. Stadler"
 
 This package performs piecewise linear segmentation of ordered data by
-a dynamic programing algorithm, provided via the function `dpseg`. It
+a dynamic programming algorithm, provided via the function `dpseg`. It
 was developed for time series data, eg. growth curves, and for
 genome-wide read-count data from next generation sequencing.
 
 The package and its documentation are also intended to serve as a tutorial
-on dynamic programing and the segmentation problem. A `movie` function
+on dynamic programming and the segmentation problem. A `movie` function
 visualizes the progress of the algorithm through the data.
 
 Moreover, the package features generic implementations of dynamic
-programing routines, where new segmentation criteria ("scoring
+programming routines, where new segmentation criteria ("scoring
 functions") can be tested in base `R` and efficient versions
 implemented in `Rcpp`.
 
@@ -36,11 +36,12 @@ install.packages("dpseg")
 
 
 
-### Developtment Version
+### Development Version
 
-```{r}
-library(devtools)
-install_gitlab("raim/dpseg")
+From GitHub (mirrored at https://gitlab.com/raim/dpseg):
+
+```R
+remotes::install_github("raim/dpseg")
 ```
 
 ## Basic Usage
@@ -73,7 +74,7 @@ movie(segs)
 
 The problem is to find break-points in 2-dimensional data, eg. timeseries, that 
 split the data into linear segments. This can be formulated as an optimization 
-problem that can be solved by `dynamic programing`:
+problem that can be solved by `dynamic programming`:
 
 ```math
 S_j = \max_{i\le j} (S_{i-\mathcal{J}} + \text{score}(i,j)) - P\;,

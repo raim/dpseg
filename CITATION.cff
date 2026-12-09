@@ -13,7 +13,8 @@ authors:
     orcid: "https://orcid.org/0000-0002-1274-5099"
   - family-names: Stadler
     given-names: Peter F.
-version: 0.1.3
+version: 0.1.4
+date-released: "2026-12-09"
 doi: 10.32614/CRAN.package.dpseg
 identifiers:
   - type: doi
