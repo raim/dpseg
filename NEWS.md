@@ -62,6 +62,27 @@ do not change, except for an explicit `minl = 2` (see below).
   penalty path). It only recommends; no defaults change. `print` and
   `plot` methods.
 
+## Bug fixes
+
+* `dpseg(..., store.matrix = TRUE)` failed when more than one NA or
+  infinite y value was removed; the score matrix is now rebuilt once
+  after all removed points are added back.
+* With only two finite data points, `minl` could drop to 1; `dpseg`
+  now returns `NULL` with the warning "not enough data", as documented.
+
+## Tests
+
+* Property tests: exact K and the penalized optimum equal brute-force
+  enumeration on small data (all score types, `jumps` TRUE and FALSE,
+  `minl` 2 and 3); the optimum beats random segmentations; noiseless
+  piecewise linear data gives the true breakpoints; segment statistics
+  equal `lm()` and weighted `lm()`; the R recursions equal the C++
+  recursions for every score type, including wsse.
+* Tests of argument errors and warnings, plots and `movie()`. Test
+  coverage (covr) is 99% of the code in use; legacy code that
+  `dpseg()` does not call (`scoref_c`, `scoref_oldc`, `recursion_old`
+  and alternatives in R/old.R) is marked `# nocov`.
+
 ## Documentation
 
 * The vignette is split into four: the general introduction

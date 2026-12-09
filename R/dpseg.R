@@ -445,7 +445,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
         minl <- maxl - 1
     }
 
-    if ( sum(!is.na(y)) <= minl ) {
+    if ( minl < 2 || N <= minl ) {
         warning("not enough data, returning NULL")
         return(NULL)
     }
@@ -527,12 +527,12 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
             if ( "values" %in% names(Sj) ) # new
                 for ( id in names(Sj$values) )
                     Sj$values[[id]] <- addValue(Sj$values[[id]], r, NA, add=0)
-            ## add to scoring matrix
-            if ( store.matrix ) {
-                SCR <- matrix(NA, nrow=length(Sj$S), ncol=length(Sj$S))
-                SCR[-ridx,-ridx] <- Sj$SCR
-                Sj$SCR <- SCR
-            }
+        }
+        ## add to scoring matrix, once all points are added back
+        if ( store.matrix ) {
+            SCR <- matrix(NA, nrow=length(Sj$S), ncol=length(Sj$S))
+            SCR[-ridx,-ridx] <- Sj$SCR
+            Sj$SCR <- SCR
         }
         x <- x.orig
         y <- y.orig
@@ -560,6 +560,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
         segs <- cbind(segs, r2=val$irsq[maxi])
         segs <- cbind(segs, var=val$ivar[maxi])
 
+        # nocov start: only the legacy recursion scoref_c returns jvar
         ## TODO: perhaps remove the alternative scoring function and skip this?
         ## for S[i] + score(i+1,j)
         if ( "jvar"%in%names(val) ) {
@@ -568,6 +569,7 @@ dpseg <- function(x, y, maxl, jumps=FALSE, P=0, minl=3, S0=1,
             segs[1,"slope"] <- val$jslp[segs[1,"end"]]
             segs[1,"r2"] <- val$jrsq[segs[1,"end"]]
         }
+        # nocov end
         ## correct intercepts!
         segs[,"intercept"] <- segs[,"intercept"] - segs[,"slope"]*x1
     } else if ( store.values && !is.null(K) && type!="matrix" ) {
