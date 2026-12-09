@@ -96,19 +96,19 @@ diagnoseNoise <- function(x, y, k=51, het=4, acf=2) {
     level <- stats::runmed(y, k, endrule="median")
     ratio <- unname(stats::quantile(s2, .9)/stats::quantile(s2, .1))
     ls2 <- log(s2)
-    rho.level <- cor(ls2, level, method="spearman")
+    cr <- function(a, b, ...)
+        if ( stats::sd(a) > 0 && stats::sd(b) > 0 ) cor(a, b, ...) else 0
+    rho.level <- cr(ls2, level, method="spearman")
     slope.level <- if ( stats::var(level) > 0 )
                        unname(coef(lm(ls2 ~ level))[2]) else 0
     ## noise trend along x, given the level: partial rank correlation
     rs <- rank(ls2); rx <- rank(x); rl <- rank(level)
-    rho.x <- cor(residuals(lm(rs ~ rl)), residuals(lm(rx ~ rl)))
-    if ( !is.finite(rho.level) ) rho.level <- 0
-    if ( !is.finite(rho.x) ) rho.x <- 0
+    rho.x <- cr(residuals(lm(rs ~ rl)), residuals(lm(rx ~ rl)))
 
     e1 <- pseudo_residuals(x, y, 1)
     e4 <- pseudo_residuals(x, y, 4)
     vr <- mad(e4)^2/mad(e1)^2
-    acf1 <- cor(e1[-1], e1[-length(e1)])
+    acf1 <- cr(e1[-1], e1[-length(e1)])
 
     changing <- ratio > het
     bylevel <- changing && abs(rho.level) > 0.5
