@@ -118,7 +118,13 @@ test_that("movie runs with and without a stored score matrix", {
                                        repeat.last = 0)),
                    "store.matrix")
     skip_on_cran()
+    ## Windows has its own convert.exe (a file system tool); movie() calls
+    ## ImageMagick's convert, so test the export only where that exists
+    skip_on_os("windows")
     skip_if(Sys.which("convert") == "", "ImageMagick convert not found")
+    im <- suppressWarnings(system2("convert", "-version", stdout = TRUE,
+                                   stderr = TRUE))
+    skip_if(!any(grepl("ImageMagick", im)), "convert is not ImageMagick")
     s <- dpseg(d$x[1:20], d$y[1:20], P = 0.1, store.matrix = TRUE, verb = 0)
     td <- tempfile()
     dir.create(td)
